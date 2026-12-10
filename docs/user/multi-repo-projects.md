@@ -10,7 +10,7 @@ The project folder itself does not need to be a Git repository.
 
 ## Discovery and configuration
 
-GT3 Code automatically discovers every Git repository inside the project folder-one level down, plus one level deeper inside non-repo folders (such as `src/` or `packages/`). Cloned or deleted repos update automatically; worktrees of other repos are ignored. View covered repos in **Settings → Projects → Repositories**.
+GT3 Code automatically discovers every Git repository inside the project folder—one level down, plus one level deeper inside non-repo folders (such as `src/` or `packages/`). Cloned or deleted repos update automatically; worktrees of other repos are ignored. View covered repos in **Settings → Projects → Repositories**.
 
 - **Add external folders**: Use **Add folder** in **Settings → Projects → Repositories** (web/desktop), import entries from a `.code-workspace` file (web/desktop/mobile), or run `g3 project add <path> --track <folder>`. Added folders are per machine (up to 128 folders per project); removing one never deletes files.
 - **Ignore a repository**: Add relative paths to `t3.json` in the project folder (applies on every machine):
@@ -26,7 +26,7 @@ GT3 Code automatically discovers every Git repository inside the project folder-
 ## Review, commit, and open pull requests
 
 - **Turn diffs**: Each turn groups changed files by repository. In the Diff pane (web/desktop), **Uncommitted**, **Changes**, and **Commits** read one repository at a time via the repository picker. See [Review turn changes](./source-control.md#review-turn-changes).
-- **Git actions**: Commit, push, and PR actions run per repository-expand a repository in the thread details panel (web/desktop) or open **Git controls** (mobile). Use **Other repositories…** to include untouched repos. PRs link under their own repository.
+- **Git actions**: Commit, push, and PR actions run per repository—expand a repository in the thread details panel (web/desktop) or open **Git controls** (mobile). Use **Other repositories…** to include untouched repos. PRs link under their own repository.
 
 ## Worktree threads
 
@@ -35,7 +35,7 @@ GT3 Code automatically discovers every Git repository inside the project folder-
 - Choose repositories from the repositories control next to the workspace picker before sending (all repos are selected by default when there are 8 or fewer; none when more; repos with no commits are excluded).
 - Add more repositories to a running thread from **Other repositories…** (web/desktop) or the mobile Git sheet.
 - Each repository branches from the thread's base branch if it has one, otherwise its own default branch.
-- In a plain project folder, files outside repositories are linked (shared) rather than copied-editing them affects all threads.
+- In a plain project folder, files outside repositories are linked (shared) rather than copied—editing them affects all threads.
 
 ### Custom worktree layout
 

@@ -63,7 +63,7 @@ t3 theme show            # List the default and all published themes
 
 Save an exported theme JSON into `~/.t3/userdata/themes/` on the server (or `themes/` under your custom state directory). The filename sets the theme ID (e.g. `nightfall.json` → `g3 theme set nightfall`). Avoid reserved IDs (`system`, `light`, `dark`, or built-in theme IDs).
 
-You can also use a minimal palette format-GT3 Code generates the remaining tokens:
+You can also use a minimal palette format—GT3 Code generates the remaining tokens:
 
 ```json
 {

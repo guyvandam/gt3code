@@ -380,8 +380,8 @@ describe("BrowserSession", () => {
         );
       }
 
-      // `clipboard-write` is not a real Electron permission - the async write API
-      // uses `clipboard-sanitized-write` - so the stale name must not be granted,
+      // `clipboard-write` is not a real Electron permission — the async write API
+      // uses `clipboard-sanitized-write` — so the stale name must not be granted,
       // and unrelated permissions stay denied.
       for (const permission of [
         "clipboard-write",

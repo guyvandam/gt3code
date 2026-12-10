@@ -22,8 +22,8 @@ running while you work.
 
 Open **View → Use Custom Frontend…** in the desktop app. On Windows and Linux, tap **Alt** to show the menu. Paste a development server URL or a build folder path, then choose **Trust and Use**. GT3 Code remembers this choice on this device.
 
-- **Live edits** - In a compatible GT3 Code checkout, run `vp run dev:web` and paste the **Local** URL. React and CSS changes usually appear without a page reload. Changes outside a component can reload the whole window.
-- **Built files** - Paste the full path to the folder containing `index.html`, such as `~/projects/t3code/apps/web/dist`, or choose **Browse…**. GT3 Code watches the folder and reloads when the build changes.
+- **Live edits** — In a compatible GT3 Code checkout, run `vp run dev:web` and paste the **Local** URL. React and CSS changes usually appear without a page reload. Changes outside a component can reload the whole window.
+- **Built files** — Paste the full path to the folder containing `index.html`, such as `~/projects/t3code/apps/web/dist`, or choose **Browse…**. GT3 Code watches the folder and reloads when the build changes.
 
 Use a checkout compatible with your desktop app and servers. The URL option requires GT3 Code’s Vite plugin. For other build tools, use a build folder.
 

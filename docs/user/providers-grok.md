@@ -21,7 +21,7 @@ Threads from the retired Grok Build ACP integration remain readable in GT3 Code.
 - Supports streaming text, reasoning, tool activity, plans, image attachments, mid-turn text steering (steers with attachments or mode changes restart the run), and **Edit from here** / checkpoint rewind (rewinding to the first message starts a fresh session).
 - **Subagents**: `task` subagents appear as read-only child threads; message the parent thread to interact.
 - **Forking**: Uses a [portable handoff](./portable-handoffs.md) into a fresh Grok Build session.
-- **Cloud agents**: Not yet supported-runs operate locally in your GT3 Code workspace.
+- **Cloud agents**: Not yet supported—runs operate locally in your GT3 Code workspace.
 - **Permissions**: **Full access** disables the SDK's sandbox; restricted modes enable it. On Windows, the Cursor SDK has no filesystem sandbox, so **Auto** and **Supervised** run without filesystem isolation when the SDK's Auto-review is enabled, while **Auto-accept edits** cannot start on Windows.
 
 ## MCP servers and plugins

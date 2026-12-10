@@ -36,7 +36,7 @@ If `g3` reports a server is already running, connect with `g3 pair` or pass a se
 
 ### Intel Macs
 
-There is no standalone `g3` binary for Intel Macs-use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/pingdotgg/t3code/blob/main/docs/operations/00_development.md#first-checkout)):
+There is no standalone `g3` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/pingdotgg/t3code/blob/main/docs/operations/00_development.md#first-checkout)):
 
 ```bash
 git clone https://github.com/pingdotgg/t3code

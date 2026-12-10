@@ -299,7 +299,7 @@ export const PullRequestCapabilities = Schema.Struct({
   mergeMethods: ForwardCompatibleArray(PullRequestMergeMethod),
   deleteBranch: Schema.optional(Schema.Boolean),
   /**
-   * Absent where it cannot at all, which is every host that has not said otherwise - so a
+   * Absent where it cannot at all, which is every host that has not said otherwise — so a
    * provider that says nothing offers nothing.
    */
   updateMethods: Schema.optional(ForwardCompatibleArray(PullRequestUpdateMethod)),
@@ -629,7 +629,7 @@ export type PullRequestFilterOptions = typeof PullRequestFilterOptions.Type;
 
 /**
  * A separate request rather than a flag on the reads, so an explicit "refresh" one person
- * presses is the only thing that spends host requests - every ordinary read shares.
+ * presses is the only thing that spends host requests — every ordinary read shares.
  */
 export const PullRequestInvalidateInput = Schema.Struct({
   reference: Schema.optional(PullRequestRef),

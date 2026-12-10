@@ -4,7 +4,7 @@ A managed policy lets an administrator set defaults, lock settings, and restrict
 
 ## Roll out a policy
 
-1. Author a JSON policy (see [Write a policy](#write-a-policy)). Do **not** include secrets-all local users can read the policy.
+1. Author a JSON policy (see [Write a policy](#write-a-policy)). Do **not** include secrets—all local users can read the policy.
 2. Validate it: `g3 policy check policy.json`.
 3. Deploy via MDM/GPO or a file to [one supported location](#where-the-policy-goes).
 4. Restart GT3 Code on the machine (policies load at startup only).
@@ -39,7 +39,7 @@ Use **one** source per machine (having both a native policy and a policy file pr
 | ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
 | **macOS**   | Device configuration profile for `com.t3tools.t3code`                             | `/Library/Application Support/T3Code/policy.json` |
 | **Windows** | GPO template or `Policy` (`REG_SZ`) under `HKLM\SOFTWARE\Policies\T3Tools\T3Code` | `C:\Program Files\T3Code\policy.json`             |
-| **Linux**   | -                                                                                 | `/etc/t3code/policy.json`                         |
+| **Linux**   | —                                                                                 | `/etc/t3code/policy.json`                         |
 
 - **macOS profile**: Generate `macos/t3code.mobileconfig` with `g3 policy templates <dir> --policy policy.json` (or `plutil -convert xml1 -o com.t3tools.t3code.plist policy.json`). Deploy as a single device profile (profiles cannot represent `null`; use a policy file if needed).
 - **Windows GPO**: Generate `windows/t3code.admx` and `windows/en-US/t3code.adml` with `g3 policy templates <dir>`, import into `PolicyDefinitions`/Intune under **Computer Configuration → Administrative Templates → GT3 Code**, set **Organization**, run `gpupdate /target:computer /force`, and restart GT3 Code.
@@ -100,13 +100,13 @@ Key constraints:
 
 `maxRuntimeMode` caps all threads (`approval-required`, `auto-accept-edits`, `auto`, or `full-access`). Threads above the cap cannot run until lowered.
 
-When `maxRuntimeMode` is set, users cannot modify provider launch settings (`binaryPath`, `launchArgs`, config home, or env vars)-pin required values (including absolute `binaryPath`s so user `PATH` entries can't shadow them) in `providers.instances`. Leave `acpRegistry` out of `allowedDrivers` if you don't want users adding arbitrary ACP Registry agents.
+When `maxRuntimeMode` is set, users cannot modify provider launch settings (`binaryPath`, `launchArgs`, config home, or env vars)—pin required values (including absolute `binaryPath`s so user `PATH` entries can't shadow them) in `providers.instances`. Leave `acpRegistry` out of `allowedDrivers` if you don't want users adding arbitrary ACP Registry agents.
 
 ### Clients and T3 Connect
 
 `clients` allows any subset of `desktop`, `local-browser`, and `remote` (keep `desktop` on desktop machines).
 
-- Omitting `remote` restricts the server to loopback, revokes paired devices, disables LAN/Tailscale Serve/T3 Connect, and refuses startup if a Tailscale Serve route still forwards to GT3 Code (or if a legacy service has LAN enabled-run `g3 up --no-lan`).
+- Omitting `remote` restricts the server to loopback, revokes paired devices, disables LAN/Tailscale Serve/T3 Connect, and refuses startup if a Tailscale Serve route still forwards to GT3 Code (or if a legacy service has LAN enabled—run `g3 up --no-lan`).
 - Set `"connect": false` to disable T3 Connect while allowing LAN/Tailscale remote access.
 
 ### Other capabilities

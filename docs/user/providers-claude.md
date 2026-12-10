@@ -50,7 +50,7 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco
 
 ## Claude in Chrome
 
-To use the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome) in GT3 Code threads, add `--chrome` to **Launch arguments** in the Claude instance settings (applies to new sessions). Requires a direct Anthropic `/login` plan-not supported with API keys, `setup-token`, Bedrock/Vertex, or WSL.
+To use the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome) in GT3 Code threads, add `--chrome` to **Launch arguments** in the Claude instance settings (applies to new sessions). Requires a direct Anthropic `/login` plan—not supported with API keys, `setup-token`, Bedrock/Vertex, or WSL.
 
 ## OpenRouter and local routers
 

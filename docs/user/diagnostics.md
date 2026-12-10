@@ -6,7 +6,7 @@ Control how aggressively GT3 Code runs background checks, keep your computer awa
 
 Configure under **Settings → Maintenance** (per environment):
 
-- **Background activity**: Choose **Balanced**, **Performance**, or **Battery saver**-or expand **Advanced** to customize pausing on host lock / low-power / battery, **Git fetch interval**, and provider health check intervals.
+- **Background activity**: Choose **Balanced**, **Performance**, or **Battery saver**—or expand **Advanced** to customize pausing on host lock / low-power / battery, **Git fetch interval**, and provider health check intervals.
 - **Keep awake while agents work**: Prevents the host OS from sleeping while an agent turn is running.
 - **Continue threads after restarts**: Automatically resumes supported active threads after an update, crash, or reboot ([details](./updating.md#continue-threads-after-restarts)).
 - **Provider update checks**: Enables checking for newer provider CLIs and updated model catalogs.

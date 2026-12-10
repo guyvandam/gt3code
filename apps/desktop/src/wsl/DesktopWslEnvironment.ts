@@ -746,7 +746,7 @@ const ensureNodePtyImpl = Effect.fn("DesktopWslEnvironment.ensureNodePtyImpl")(f
 
   if (options.allowBuild !== true) {
     // Packaged builds ship a prebuilt Linux node-pty, so no compiler, node-gyp,
-    // or network is needed - and we must not nag the user to install build
+    // or network is needed — and we must not nag the user to install build
     // tools they don't need.
     const nodeOnlyReason = formatMissingToolsReason(
       {

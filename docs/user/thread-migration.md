@@ -9,7 +9,7 @@ On your first V2 launch, GT3 Code automatically copies your V1 database (`state.
 
 ## Continuing a migrated thread
 
-Sending your first message starts a fresh provider session using the [portable handoff budget](./portable-handoffs.md). Omitted text remains saved in the thread and readable by the agent, though for long or critical threads it's worth restating key constraints-or starting a fresh thread with a short summary.
+Sending your first message starts a fresh provider session using the [portable handoff budget](./portable-handoffs.md). Omitted text remains saved in the thread and readable by the agent, though for long or critical threads it's worth restating key constraints—or starting a fresh thread with a short summary.
 
 ## Keeping a recovery copy
 

@@ -15,7 +15,7 @@ Permission modes never stop an agent from asking clarifying questions. Subagent 
 
 ## Git push hooks below Full access
 
-When an agent below **Full access** opens a PR using GT3 Code's built-in pull request tool and the push would execute local Git hooks (`pre-push`, `reference-transaction`, or `hook.<name>.command`), GT3 Code prompts you every time-naming the branch and hook files/commands-before pushing.
+When an agent below **Full access** opens a PR using GT3 Code's built-in pull request tool and the push would execute local Git hooks (`pre-push`, `reference-transaction`, or `hook.<name>.command`), GT3 Code prompts you every time—naming the branch and hook files/commands—before pushing.
 
 - Declining cancels the push. There is no "always allow" option, and Plan mode prompts too.
 - Providers that can't show this prompt push without running hooks and inform the agent.
