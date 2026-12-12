@@ -283,9 +283,13 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 import {
   SidebarSearchResultRow,
   SortableThreadRow,
+  TaskSessionThreadRow,
   type SidebarProviderEntry,
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
+import { sidebarSessions } from "./sidebar/SidebarTask";
+import type { Task } from "./tasks/tasks.logic";
+import { useAllTasks } from "./tasks/taskSpecs";
 import {
   draftTerminalLabel,
   SidebarDraftBlock,
@@ -1171,15 +1175,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
+  // A thread with a spec file is a task; its sessions draw under it, not in the list.
+  const sidebarTaskByKey = new Map<string, Task>();
+  const taskSessionKeys = new Set<string>();
+  const allTasks = useAllTasks();
+  for (const task of allTasks) {
+    for (const candidate of [task, ...task.subtasks]) {
+      if (candidate.spec !== null)
+        sidebarTaskByKey.set(threadShellKey(candidate.manager), candidate);
+    }
+    if (task.spec === null) continue;
+    for (const session of sidebarSessions(task)) taskSessionKeys.add(threadShellKey(session));
+  }
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
-  const listedThreads =
-    promotingDraftThreadKeys.length === 0
-      ? threads
-      : threads.map((thread) =>
-          promotingDraftThreadKeys.includes(threadShellKey(thread))
-            ? asLaunchingThread(thread)
-            : thread,
-        );
+  const listedThreads = threads.flatMap((thread) => {
+    const key = threadShellKey(thread);
+    if (taskSessionKeys.has(key)) return [];
+    return [promotingDraftThreadKeys.includes(key) ? asLaunchingThread(thread) : thread];
+  });
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -3735,25 +3748,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       section: SidebarSection,
                       // The tree row of the project folder this row sits in.
                       folderRow?: string,
-                    ) => {
+                      // Set for a session drawn under its task, like a row under a thread group.
+                      taskParent?: { key: string; last: boolean; active: boolean },
+                    ): ReactNode => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
                       );
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
-                      const rowVariant = outline
-                        ? "outline"
-                        : folderRow
-                          ? folderRowsMultiline
-                            ? "folder-multiline"
-                            : "folder"
-                          : isCard
-                            ? "card"
-                            : "slim";
+                      const task = taskParent ? undefined : sidebarTaskByKey.get(threadKey);
+                      const sessions = task === undefined ? [] : sidebarSessions(task);
+                      const taskActive =
+                        routeRowThreadKey === threadKey ||
+                        sessions.some((session) => threadShellKey(session) === routeRowThreadKey);
+                      const Row = taskParent ? TaskSessionThreadRow : MemoSortableThreadRow;
+                      const rowVariant =
+                        outline || taskParent
+                          ? "outline"
+                          : folderRow
+                            ? folderRowsMultiline
+                              ? "folder-multiline"
+                              : "folder"
+                            : isCard
+                              ? "card"
+                              : "slim";
                       return (
-                        <MemoSortableThreadRow
+                        <Row
                           key={threadKey}
+                          task={task}
+                          taskSessions={
+                            sessions.length === 0
+                              ? undefined
+                              : sessions.map((session, index) =>
+                                  renderThreadRow(session, section, undefined, {
+                                    key: threadKey,
+                                    last: index === sessions.length - 1,
+                                    active: taskActive,
+                                  }),
+                                )
+                          }
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
@@ -3764,7 +3798,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           thread={thread}
                           variant={rowVariant}
                           lastInGroup={
-                            outline?.collapsed === true || outline?.members.at(-1) === thread
+                            taskParent?.last ??
+                            (outline?.collapsed === true || outline?.members.at(-1) === thread)
                           }
                           followsGroupDrag={outline !== undefined && outline === draggedOutline}
                           dragInGroup={
@@ -3773,10 +3808,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 dragState.targetGroup !== null
                               : null
                           }
-                          activeGroup={outline?.active}
+                          activeGroup={taskParent?.active ?? outline?.active}
                           layout={rowLayout}
                           section={section}
                           navigationParent={
+                            taskParent?.key ??
                             outline?.id ??
                             folderRow ??
                             (section === "working" || section === "snoozed" || section === "settled"
@@ -3784,11 +3820,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               : undefined)
                           }
                           variantAction={
-                            section === "snoozed"
-                              ? "unsnooze"
-                              : section === "settled"
+                            taskParent
+                              ? thread.settledOverride === "settled"
                                 ? "unsettle"
                                 : "settle"
+                              : section === "snoozed"
+                                ? "unsnooze"
+                                : section === "settled"
+                                  ? "unsettle"
+                                  : "settle"
                           }
                           settlementSupported={serverConfigs.has(thread.environmentId)}
                           snoozeSupported={serverConfigs.has(thread.environmentId)}

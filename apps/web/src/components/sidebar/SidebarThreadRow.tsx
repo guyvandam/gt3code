@@ -96,12 +96,8 @@ import {
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import {
-  SidebarTaskSessions,
-  TASK_BLOCK_CLASS_NAME,
-  TaskProgressRing,
-  useSidebarTask,
-} from "./SidebarTask";
+import type { Task } from "../tasks/tasks.logic";
+import { TASK_BLOCK_CLASS_NAME, TaskProgressRing } from "./SidebarTask";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -581,6 +577,31 @@ export const SIDEBAR_GROUP_DRAG_OFFSET = "--sidebar-group-drag-y";
 export const SIDEBAR_SORTABLE_DRAG_DISABLED = { draggable: true } as const;
 export const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
 
+/**
+ * The sidebar arranges rows from quiet shells, which hold still while a thread streams; reading
+ * the live shell here re-renders only this row.
+ */
+function useLiveRowThread(arranged: SidebarThreadSummary) {
+  const liveThread = useThreadShell(scopeThreadRef(arranged.environmentId, arranged.id));
+  // A runtime on the arranged copy but not the run-less live shell is the list's launch overlay.
+  return liveThread === null
+    ? arranged
+    : arranged.runtime !== null
+      ? asLaunchingThread(liveThread)
+      : liveThread;
+}
+
+/** A row under a task: live like a sortable row, but it does not drag. */
+export function TaskSessionThreadRow(props: Parameters<typeof SortableThreadRow>[0]) {
+  const {
+    sortableId: _sortableId,
+    sortableDisabled: _disabled,
+    contextDrag: _context,
+    ...rowProps
+  } = props;
+  return <SidebarThreadRow {...rowProps} thread={useLiveRowThread(rowProps.thread)} />;
+}
+
 // Takes the row's props rather than a render function: a closure from the
 // sidebar body is new on every sidebar render, which rebuilt the bag and
 // re-rendered every memoized row with it.
@@ -615,18 +636,7 @@ export function SortableThreadRow(
     transition: contextDrag && isDragging ? "transform 150ms ease-out" : transition,
     isDragging: isDragging && !contextDrag,
   };
-  // The sidebar arranges rows from quiet shells, which hold still while a
-  // thread streams; reading the live shell here re-renders only this row.
-  const liveThread = useThreadShell(
-    scopeThreadRef(rowProps.thread.environmentId, rowProps.thread.id),
-  );
-  // A runtime on the arranged copy but not the run-less live shell is the list's launch overlay.
-  const thread =
-    liveThread === null
-      ? rowProps.thread
-      : rowProps.thread.runtime !== null
-        ? asLaunchingThread(liveThread)
-        : liveThread;
+  const thread = useLiveRowThread(rowProps.thread);
   // Keyed by variant so a card/slim switch remounts the row.
   return <SidebarThreadRow key={rowProps.variant} {...rowProps} thread={thread} sortable={bag} />;
 }
@@ -755,6 +765,10 @@ type SidebarThreadRowProps = {
   onUnpin: (threadRef: ScopedThreadRef) => void;
   onAcknowledgeWoke: (threadRef: ScopedThreadRef, visitedAt: string) => void;
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
+  /** Set when this row is a task: it draws as a block and opens the task's view. */
+  task?: Task | undefined;
+  /** The rows of the task's sessions, drawn inside its block. */
+  taskSessions?: ReactNode;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
 };
@@ -852,15 +866,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
-  // A thread with only workers stays a plain thread; its subagents show as they do anywhere.
-  const task = useSidebarTask(threadRef);
+  const task = props.task ?? null;
   const taskRing = task === null ? null : <TaskProgressRing task={task} />;
   const taskSessionList =
-    task === null ? null : (
-      <SidebarTaskSessions
-        task={task}
-        settlement={props.settlementSupported ? { onSettle, onUnsettle } : null}
-      />
+    task === null || props.taskSessions === undefined ? null : (
+      <ul className="pb-1">{props.taskSessions}</ul>
     );
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
