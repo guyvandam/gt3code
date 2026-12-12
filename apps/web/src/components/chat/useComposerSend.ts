@@ -168,6 +168,7 @@ import type { ProviderInstanceEntry } from "../../providerInstances";
 import type { SessionPhase } from "../../types";
 import type { DraftSessionState } from "../../composerDraftStore";
 import { draftSendGroup } from "../../lib/draftThreadGroup";
+import { useAddSubtaskSpec } from "../tasks/taskSpecs";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { useLogicalProjectEnvironments } from "../../hooks/useLogicalProjectEnvironments";
 import type { useDraftEnvironmentRouting } from "./useDraftEnvironmentRouting";
@@ -413,6 +414,7 @@ export function useComposerSend(input: ComposerSendInput) {
   } = input;
   const linkedEnvironments = useLinkedEnvironments(environmentId);
   const handleNewThread = useNewThreadHandler();
+  const addSubtaskSpec = useAddSubtaskSpec();
   const navigate = useNavigate();
   const clientSettingsHydrated = useClientSettingsHydrated();
   const startThreadTurn = useOrchestrationCommand(startComposerTurn, {
@@ -1678,11 +1680,12 @@ export function useComposerSend(input: ComposerSendInput) {
           : null;
       // Read the live session, not the render snapshot: the draft is finalized away once the
       // thread exists.
-      const checkoutPullRequestUrl = isLocalDraftThread
-        ? checkoutPullRequestUrlToLink(
-            draftId === null ? null : useComposerDraftStore.getState().getDraftSession(draftId),
-          )
-        : null;
+      const liveDraftSession =
+        isLocalDraftThread && draftId !== null
+          ? useComposerDraftStore.getState().getDraftSession(draftId)
+          : null;
+      const checkoutPullRequestUrl = checkoutPullRequestUrlToLink(liveDraftSession);
+      const taskThreadId = liveDraftSession?.taskThreadId ?? null;
       if (backgroundThreadRef) beginBackgroundDraftSubmissionByRef(backgroundThreadRef);
       const finishProjectCheck =
         baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
@@ -1751,6 +1754,15 @@ export function useComposerSend(input: ComposerSendInput) {
               fresh: true,
             },
           });
+        }
+        if (taskThreadId !== null) {
+          void addSubtaskSpec(
+            environmentId,
+            activeProject.workspaceRoot,
+            threadIdForSend,
+            taskThreadId,
+            trimmed,
+          );
         }
         if (checkoutPullRequestUrl) {
           linkCheckoutPullRequest(
