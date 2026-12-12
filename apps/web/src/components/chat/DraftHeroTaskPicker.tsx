@@ -1,10 +1,11 @@
-import { ThreadId, type ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { ListTodoIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useComposerDraftStore, type DraftId } from "~/composerDraftStore";
-import { filterTasks } from "../tasks/tasks.logic";
+import { filterTasks, taskGroup, type Task } from "../tasks/tasks.logic";
 import { TruncatedText } from "../tasks/TaskPresentation";
 import { useAllTasks } from "../tasks/taskSpecs";
 import { InlineButton } from "../ui/button";
@@ -20,30 +21,36 @@ import {
 
 const NO_TASK = "";
 
-/** Picks the task of the draft's project that the sent thread joins as a subtask. */
+/** The project's tasks; a task's sessions are the threads in its thread group. */
+export function useProjectTasks(projectRef: ScopedProjectRef | null): ReadonlyArray<Task> {
+  return useAllTasks().filter(
+    (task) =>
+      task.spec !== null &&
+      task.manager.environmentId === projectRef?.environmentId &&
+      task.manager.projectId === projectRef.projectId,
+  );
+}
+
+/** Picks the task the sent thread joins: the draft moves to the task's group draft. */
 export function DraftHeroTaskPicker(props: {
   readonly draftId: DraftId;
   readonly projectRef: ScopedProjectRef;
+  readonly tasks: ReadonlyArray<Task>;
 }) {
   const gt = useGT();
   const [query, setQuery] = useState("");
-  const selectedId = useComposerDraftStore(
-    (store) => store.getDraftSession(props.draftId)?.taskThreadId ?? NO_TASK,
+  const openDraft = useNewThreadHandler();
+  const groupId = useComposerDraftStore(
+    (store) => store.getDraftSession(props.draftId)?.group?.id ?? null,
   );
-  const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
-  const tasks = useAllTasks()
-    .filter(
-      (task) =>
-        task.manager.environmentId === props.projectRef.environmentId &&
-        task.manager.projectId === props.projectRef.projectId,
-    )
-    .map((task): { id: string; title: string } => ({
-      id: task.manager.id,
-      title: task.manager.title,
-    }));
+  const tasks = props.tasks.map((task) => ({
+    id: task.manager.id,
+    title: task.manager.title,
+    group: taskGroup(task.manager),
+  }));
   if (tasks.length === 0) return null;
 
-  const selected = tasks.find((task) => task.id === selectedId) ?? null;
+  const selected = tasks.find((task) => task.group.id === groupId) ?? null;
   const items = [NO_TASK, ...tasks.map((task) => task.id)];
   const titleOf = (id: string) =>
     id === NO_TASK ? gt`No task` : (tasks.find((task) => task.id === id)?.title ?? id);
@@ -62,10 +69,9 @@ export function DraftHeroTaskPicker(props: {
         if (!open) setQuery("");
       }}
       onValueChange={(id) => {
-        if (id === null) return;
-        setDraftThreadContext(props.draftId, {
-          taskThreadId: id === NO_TASK ? null : ThreadId.make(id),
-        });
+        if (id === null || id === (selected?.id ?? NO_TASK)) return;
+        const group = tasks.find((task) => task.id === id)?.group;
+        void (group ? openDraft(props.projectRef, { group }) : openDraft(props.projectRef));
       }}
     >
       <ComboboxTrigger

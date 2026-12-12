@@ -1181,11 +1181,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const taskSessionKeys = new Set<string>();
   const allTasks = useAllTasks();
   for (const task of allTasks) {
-    for (const candidate of [task, ...task.subtasks]) {
-      if (candidate.spec !== null)
-        sidebarTaskByKey.set(threadShellKey(candidate.manager), candidate);
-    }
     if (task.spec === null) continue;
+    sidebarTaskByKey.set(threadShellKey(task.manager), task);
     for (const session of sidebarSessions(task)) taskSessionKeys.add(threadShellKey(session));
   }
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();

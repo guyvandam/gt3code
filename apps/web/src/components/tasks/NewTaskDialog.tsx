@@ -8,7 +8,6 @@ import {
   clampManagedRuntimeMode,
   type ModelSelection,
   type ScopedThreadRef,
-  type ThreadId,
 } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { T, useGT, useMessages } from "gt-react";
@@ -60,15 +59,7 @@ function Field(props: { label: string; htmlFor?: string; children: ReactNode }) 
 
 const projectKey = (project: EnvironmentProject) => `${project.environmentId}:${project.id}`;
 
-/** The task a new subtask belongs to; its spec goes in the task's spec folder. */
-export interface SubtaskParent {
-  readonly threadId: ThreadId;
-  readonly project: EnvironmentProject;
-  readonly modelSelection: ModelSelection;
-}
-
 interface FormProps {
-  readonly parent: SubtaskParent | null;
   readonly saving: boolean;
   readonly onSavingChange: (saving: boolean) => void;
   readonly maximized: boolean;
@@ -79,7 +70,6 @@ interface FormProps {
 }
 
 export function NewTaskDialog(props: {
-  readonly parent?: SubtaskParent | null;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onCreated: (task: ScopedThreadRef, specPath: string) => void;
@@ -100,7 +90,6 @@ export function NewTaskDialog(props: {
       >
         {props.open ? (
           <NewTaskForm
-            parent={props.parent ?? null}
             saving={saving}
             onSavingChange={setSaving}
             maximized={maximized}
@@ -128,10 +117,7 @@ function NewTaskForm(props: FormProps) {
     .sort((left, right) => Number(right.pinnedAt != null) - Number(left.pinnedAt != null));
   const [pickedProjectKey, setPickedProjectKey] = useState<string | null>(null);
   const project =
-    props.parent?.project ??
-    projects.find((entry) => projectKey(entry) === pickedProjectKey) ??
-    projects[0] ??
-    null;
+    projects.find((entry) => projectKey(entry) === pickedProjectKey) ?? projects[0] ?? null;
   const [title, setTitle] = useState("");
   const [spec, setSpec] = useState("");
   const multipleEnvironments = new Set(projects.map((entry) => entry.environmentId)).size > 1;
@@ -141,8 +127,7 @@ function NewTaskForm(props: FormProps) {
       <Select
         value={project === null ? null : projectKey(project)}
         onValueChange={setPickedProjectKey}
-        // A subtask's spec lives in its task's folder, so it stays in the task's project.
-        disabled={project === null || props.parent !== null}
+        disabled={project === null}
       >
         <SelectTrigger id="new-task-project" size="sm">
           <SelectValue>{project === null ? gt`No connected project` : project.title}</SelectValue>
@@ -220,8 +205,7 @@ function NewTaskProjectForm(
     EMPTY_SERVER_PROVIDERS;
   const instanceEntries = providerInstanceEntriesFor(providers, settings, project.id);
   const [pickedModel, setPickedModel] = useState<ModelSelection | null>(null);
-  // A subtask starts on its task's model.
-  const wantedModel = pickedModel ?? props.parent?.modelSelection ?? null;
+  const wantedModel = pickedModel;
   const modelSelection =
     wantedModel !== null &&
     instanceEntries.some((entry) => entry.instanceId === wantedModel.instanceId && entry.enabled)
@@ -242,8 +226,7 @@ function NewTaskProjectForm(
     if (!canCreate || modelSelection === null) return;
     props.onSavingChange(true);
     setFailed(false);
-    const parentThreadId = props.parent?.threadId ?? null;
-    const specPath = taskSpecPath(threadId, parentThreadId);
+    const specPath = taskSpecPath(threadId);
     const runtimeMode =
       clampManagedRuntimeMode(
         environment?.serverConfig?.managedPolicy,
@@ -276,14 +259,14 @@ function NewTaskProjectForm(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: props.parent ? gt`Could not create the subtask` : gt`Could not create the task`,
+          title: gt`Could not create the task`,
           description:
             thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt`An error occurred.`,
         }),
       );
       return;
     }
-    refreshTaskSpecs(project.environmentId, project.workspaceRoot, parentThreadId);
+    refreshTaskSpecs(project.environmentId, project.workspaceRoot);
     props.onClose();
     props.onCreated(scopeThreadRef(project.environmentId, threadId), specPath);
   };
@@ -364,7 +347,9 @@ function NewTaskFrame(
       }}
     >
       <DialogHeader>
-        <DialogTitle>{props.parent ? <T>New subtask</T> : <T>New task</T>}</DialogTitle>
+        <DialogTitle>
+          <T>New task</T>
+        </DialogTitle>
         <DialogDescription>
           <T>The spec is saved as a file in .t3/specs and opens beside the thread.</T>
         </DialogDescription>
@@ -379,15 +364,7 @@ function NewTaskFrame(
           <T>Cancel</T>
         </DialogClose>
         <Button type="submit" size="sm" disabled={!props.canCreate}>
-          {props.saving ? (
-            <T>Creating…</T>
-          ) : props.failed ? (
-            <T>Retry</T>
-          ) : props.parent ? (
-            <T>Create subtask</T>
-          ) : (
-            <T>Create task</T>
-          )}
+          {props.saving ? <T>Creating…</T> : props.failed ? <T>Retry</T> : <T>Create task</T>}
         </Button>
       </DialogFooter>
       {/* After the fields in DOM order, so the dialog opens focused on the first field. */}
