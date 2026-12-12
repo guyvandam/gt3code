@@ -3,7 +3,15 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { deriveTasks, parseTaskSpecPath, taskSpecPath, type TaskSpec } from "./tasks.logic";
+import {
+  deriveTasks,
+  parseTaskSpecPath,
+  taskGroup,
+  taskSessions,
+  taskSpecPath,
+  type FinishedWorker,
+  type TaskSpec,
+} from "./tasks.logic";
 
 const environmentId = "env-1" as EnvironmentId;
 
@@ -16,6 +24,7 @@ function rootThread(id: string, updatedAt: string): EnvironmentThreadShell {
   return {
     environmentId,
     id: ThreadId.make(id),
+    title: id,
     archivedAt: null,
     lineage,
     source: { lineage, creationSource: "web" },
@@ -29,55 +38,37 @@ function rootThread(id: string, updatedAt: string): EnvironmentThreadShell {
 
 function specsFor(...paths: string[]): ReadonlyMap<string, TaskSpec> {
   return new Map(
-    paths.map((path) => {
-      const parsed = parseTaskSpecPath(path)!;
-      return [threadKey({ environmentId, threadId: parsed.threadId }), parsed.spec];
-    }),
+    paths.map((path) => [
+      threadKey({ environmentId, threadId: parseTaskSpecPath(path)! }),
+      { path },
+    ]),
   );
 }
 
 describe("task spec paths", () => {
-  it("round-trips task and subtask paths", () => {
+  it("round-trips a task path and ignores other files", () => {
     const task = ThreadId.make("task");
-    const subtask = ThreadId.make("sub");
-    expect(parseTaskSpecPath(taskSpecPath(task, null))).toEqual({
-      threadId: task,
-      spec: { path: ".t3/specs/task.md", parentThreadId: null },
-    });
-    expect(parseTaskSpecPath(taskSpecPath(subtask, task))).toEqual({
-      threadId: subtask,
-      spec: { path: ".t3/specs/task/sub.md", parentThreadId: task },
-    });
-  });
-
-  it("ignores other files", () => {
+    expect(parseTaskSpecPath(taskSpecPath(task))).toBe(task);
     expect(parseTaskSpecPath(".t3/specs/notes.txt")).toBeNull();
-    expect(parseTaskSpecPath(".t3/specs/a/b/c.md")).toBeNull();
+    expect(parseTaskSpecPath(".t3/specs/task/sub.md")).toBeNull();
     expect(parseTaskSpecPath("specs/task.md")).toBeNull();
   });
 });
 
 describe("deriveTasks", () => {
-  it("nests a subtask under its task and keeps threads without a spec out", () => {
+  it("groups the threads in the task's thread group and keeps threads without a spec out", () => {
+    const manager = rootThread("task", "2026-01-01T00:00:00.000Z");
+    const member = {
+      ...rootThread("member", "2026-01-02T00:00:00.000Z"),
+      group: taskGroup(manager),
+    } as EnvironmentThreadShell;
     const tasks = deriveTasks(
-      [
-        rootThread("task", "2026-01-01T00:00:00.000Z"),
-        rootThread("sub", "2026-01-02T00:00:00.000Z"),
-        rootThread("plain", "2026-01-03T00:00:00.000Z"),
-      ],
-      specsFor(".t3/specs/task.md", ".t3/specs/task/sub.md"),
+      [manager, member, rootThread("plain", "2026-01-03T00:00:00.000Z")],
+      specsFor(".t3/specs/task.md"),
     );
     expect(tasks.map((task) => task.manager.id)).toEqual(["task"]);
-    expect(tasks[0]!.subtasks.map((subtask) => subtask.manager.id)).toEqual(["sub"]);
+    expect(tasks[0]!.members.map((shell) => shell.id)).toEqual(["member"]);
     expect(tasks[0]!.updatedAt).toBe("2026-01-02T00:00:00.000Z");
-  });
-
-  it("shows a subtask as a task when its parent thread is gone", () => {
-    const tasks = deriveTasks(
-      [rootThread("sub", "2026-01-02T00:00:00.000Z")],
-      specsFor(".t3/specs/task/sub.md"),
-    );
-    expect(tasks.map((task) => task.manager.id)).toEqual(["sub"]);
   });
 
   it("connects forks, and forks of forks, to the task", () => {
@@ -95,5 +86,31 @@ describe("deriveTasks", () => {
       specsFor(".t3/specs/task.md"),
     );
     expect(tasks[0]!.forks.map((fork) => fork.id)).toEqual(["fork", "fork-of-fork"]);
+  });
+
+  it("adds finished workers from the manager's record once, after the live ones", () => {
+    const [task] = deriveTasks(
+      [rootThread("task", "2026-01-01T00:00:00.000Z")],
+      specsFor(".t3/specs/task.md"),
+    );
+    const worker = (
+      childThreadId: string,
+      extra: Partial<FinishedWorker> = {},
+    ): FinishedWorker => ({
+      childThreadId: ThreadId.make(childThreadId),
+      origin: "app_owned",
+      title: childThreadId,
+      prompt: "",
+      status: "completed",
+      ...extra,
+    });
+    const sessions = taskSessions(task!, [
+      worker("done"),
+      worker("native", { origin: "provider_native" }),
+      worker("remote", { remoteChild: {} as FinishedWorker["remoteChild"] }),
+    ]);
+    expect(sessions.map((session) => [session.threadId, session.workerStatus])).toEqual([
+      ["done", "completed"],
+    ]);
   });
 });

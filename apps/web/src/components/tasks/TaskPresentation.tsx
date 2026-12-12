@@ -6,6 +6,7 @@ import { ThreadStatusLabel } from "../ThreadStatusIndicators";
 import { Badge } from "../ui/badge";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { ReactElement } from "react";
+import type { FinishedWorker, TaskSession } from "./tasks.logic";
 
 const IDLE_PILL: ThreadStatusPill = {
   label: msg("Idle"),
@@ -25,6 +26,55 @@ export function TaskStatus({
   return (
     <ThreadStatusLabel
       status={resolveThreadStatusPill({ thread: shell }) ?? IDLE_PILL}
+      compact={compact}
+    />
+  );
+}
+
+const WORKER_STATUS_PILLS: Record<FinishedWorker["status"], ThreadStatusPill> = {
+  idle: IDLE_PILL,
+  pending: {
+    label: msg("Working"),
+    colorClass: "text-sky-600 dark:text-sky-300/80",
+    dotClass: "bg-sky-500 dark:bg-sky-300/80",
+    pulse: false,
+  },
+  running: {
+    label: msg("Working"),
+    colorClass: "text-sky-600 dark:text-sky-300/80",
+    dotClass: "bg-sky-500 dark:bg-sky-300/80",
+    pulse: false,
+  },
+  waiting: { ...IDLE_PILL, label: msg("Waiting") },
+  completed: {
+    label: msg("Done"),
+    colorClass: "text-emerald-600 dark:text-emerald-300/90",
+    dotClass: "bg-emerald-500 dark:bg-emerald-300/90",
+    pulse: false,
+  },
+  failed: {
+    label: msg("Failed"),
+    colorClass: "text-red-600 dark:text-red-300/90",
+    dotClass: "bg-red-500 dark:bg-red-300/90",
+    pulse: false,
+  },
+  cancelled: { ...IDLE_PILL, label: msg("Stopped") },
+  interrupted: { ...IDLE_PILL, label: msg("Stopped") },
+};
+
+/** A session's status: from its shell, or from the manager's record of a finished worker. */
+export function SessionStatus({
+  session,
+  compact = false,
+}: {
+  readonly session: TaskSession;
+  readonly compact?: boolean;
+}) {
+  return session.shell !== null ? (
+    <TaskStatus shell={session.shell} compact={compact} />
+  ) : (
+    <ThreadStatusLabel
+      status={WORKER_STATUS_PILLS[session.workerStatus ?? "completed"]}
       compact={compact}
     />
   );
@@ -54,10 +104,10 @@ export function ForkTag() {
   );
 }
 
-export function SubtaskTag() {
+export function SessionTag() {
   return (
     <Badge variant="outline" size="sm">
-      <T context="tag on a thread created under a task, with its own spec">subtask</T>
+      <T context="tag on a thread added to a task from the task's page">session</T>
     </Badge>
   );
 }

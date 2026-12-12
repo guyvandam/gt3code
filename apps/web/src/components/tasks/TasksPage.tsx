@@ -260,7 +260,7 @@ export function TasksPage() {
             <T>No tasks yet</T>
           </EmptyTitle>
           <EmptyDescription>
-            <T>A task is a thread with a spec file. Its workers and subtasks show here.</T>
+            <T>A task is a thread with a spec file. Its sessions show here.</T>
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>{newTaskButton}</EmptyContent>
