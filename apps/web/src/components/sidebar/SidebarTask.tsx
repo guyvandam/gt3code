@@ -1,6 +1,8 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
+import { CheckIcon, Undo2Icon } from "lucide-react";
 
 import { cn } from "../../lib/utils";
 import { buildThreadRouteParams, isThreadRoutePathname } from "../../threadRoutes";
@@ -59,15 +61,27 @@ export function TaskProgressRing(props: { readonly task: Task }) {
 export const TASK_BLOCK_CLASS_NAME =
   "relative rounded-md bg-primary/6 before:pointer-events-none before:absolute before:z-20 before:inset-y-1 before:start-0 before:w-0.5 before:rounded-full before:bg-primary";
 
-function SidebarTaskSessionRow(props: { readonly session: TaskSession }) {
+/** Settles or un-settles a session; null hides the control (the machine has no settlement). */
+export interface TaskSessionSettlement {
+  readonly onSettle: (threadRef: ScopedThreadRef) => void;
+  readonly onUnsettle: (threadRef: ScopedThreadRef) => void;
+}
+
+function SidebarTaskSessionRow(props: {
+  readonly session: TaskSession;
+  readonly settlement: TaskSessionSettlement | null;
+}) {
+  const gt = useGT();
   const { shell, depth } = props.session;
   const ref = scopeThreadRef(shell.environmentId, shell.id);
   const active = useLocation({
     select: (location) => isThreadRoutePathname(location.pathname, ref),
   });
   const { isMobile, setOpenMobile } = useSidebarMobile();
+  const settled = shell.settledOverride === "settled";
+  const settleLabel = settled ? gt`Un-settle thread` : gt`Settle thread`;
   return (
-    <li className="list-none">
+    <li className="group/task-session relative list-none">
       <Link
         to="/$environmentId/$threadId"
         params={buildThreadRouteParams(ref)}
@@ -87,20 +101,64 @@ function SidebarTaskSessionRow(props: { readonly session: TaskSession }) {
           text={shell.title}
           render={<span dir="auto" className="min-w-0 flex-1 truncate" />}
         />
-        <TaskStatus shell={shell} />
+        <span
+          className={cn(
+            "flex shrink-0",
+            props.settlement !== null &&
+              "group-any-hover/task-session:invisible group-has-[:focus-visible]/task-session:invisible",
+          )}
+        >
+          <TaskStatus shell={shell} />
+        </span>
       </Link>
+      {props.settlement === null ? null : (
+        // Mouse clicks leave the button focused; focus-visible keeps it from staying shown.
+        <SharedTooltipTrigger
+          side="right"
+          render={
+            <button
+              type="button"
+              aria-label={settleLabel}
+              onClick={() =>
+                settled ? props.settlement?.onUnsettle(ref) : props.settlement?.onSettle(ref)
+              }
+              className="pointer-events-none absolute inset-y-0 end-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 text-muted-foreground text-xs opacity-0 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-any-hover/task-session:pointer-events-auto group-any-hover/task-session:opacity-100"
+            />
+          }
+          label={settleLabel}
+        >
+          {settled ? (
+            <>
+              <Undo2Icon aria-hidden className="size-3.5" />
+              <T>Un-settle</T>
+            </>
+          ) : (
+            <>
+              <CheckIcon aria-hidden className="size-3.5" />
+              <T>Settle</T>
+            </>
+          )}
+        </SharedTooltipTrigger>
+      )}
     </li>
   );
 }
 
 /** The task's forks, workers and subtasks inside its sidebar block; each opens its thread. */
-export function SidebarTaskSessions(props: { readonly task: Task }) {
+export function SidebarTaskSessions(props: {
+  readonly task: Task;
+  readonly settlement: TaskSessionSettlement | null;
+}) {
   const sessions = taskSessions(props.task);
   if (sessions.length === 0) return null;
   return (
     <ul className="pb-1">
       {sessions.map((session) => (
-        <SidebarTaskSessionRow key={session.shell.id} session={session} />
+        <SidebarTaskSessionRow
+          key={session.shell.id}
+          session={session}
+          settlement={props.settlement}
+        />
       ))}
     </ul>
   );
