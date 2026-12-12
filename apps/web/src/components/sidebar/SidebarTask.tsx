@@ -8,15 +8,26 @@ import { cn } from "../../lib/utils";
 import { buildThreadRouteParams, isThreadRoutePathname } from "../../threadRoutes";
 import { isThreadBusy, taskSessions, type Task, type TaskSession } from "../tasks/tasks.logic";
 import { TaskStatus, TruncatedText } from "../tasks/TaskPresentation";
+import { useTask } from "../tasks/taskSpecs";
 import { useSidebarMobile } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const DEPTH_PADDING = ["ps-6", "ps-9", "ps-12"] as const;
 
+/** The thread's task when it has a spec file; a thread with only workers is not one here. */
+export function useSidebarTask(ref: ScopedThreadRef): Task | null {
+  const task = useTask(ref);
+  return task?.spec ? task : null;
+}
+
+/** Forks and subtasks; workers show with their own session, not as task rows. */
+const sidebarSessions = (task: Task) =>
+  taskSessions(task).filter((session) => session.kind !== "worker");
+
 /** A ring that fills as the task's sessions finish. */
 export function TaskProgressRing(props: { readonly task: Task }) {
   const gt = useGT();
-  const sessions = taskSessions(props.task);
+  const sessions = sidebarSessions(props.task);
   const total = sessions.length;
   const done = sessions.filter(({ shell }) => !isThreadBusy(shell)).length;
   const circumference = 2 * Math.PI * 5;
@@ -149,7 +160,7 @@ export function SidebarTaskSessions(props: {
   readonly task: Task;
   readonly settlement: TaskSessionSettlement | null;
 }) {
-  const sessions = taskSessions(props.task);
+  const sessions = sidebarSessions(props.task);
   if (sessions.length === 0) return null;
   return (
     <ul className="pb-1">
