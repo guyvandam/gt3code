@@ -96,7 +96,8 @@ import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time
 import { parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { SidebarWorkerRows } from "./SidebarWorkerRows";
+import { SidebarTaskSessions, TASK_BLOCK_CLASS_NAME, TaskProgressRing } from "./SidebarTask";
+import { useTask } from "../tasks/taskSpecs";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -126,6 +127,7 @@ import {
   withoutRemovedCheckout,
   useSidebarRowSubscriptionLease,
   setFileDragActive,
+  isSidebarNestedLinkClick,
 } from "../Sidebar.logic";
 import { resolveLocalCheckoutBranchMismatch } from "../BranchToolbar.logic";
 import {
@@ -671,12 +673,7 @@ export function SortableThreadRow(
         ? asLaunchingThread(liveThread)
         : liveThread;
   // Keyed by variant so a card/slim switch remounts the row.
-  return (
-    <>
-      <SidebarThreadRow key={rowProps.variant} {...rowProps} thread={thread} sortable={bag} />
-      <SidebarWorkerRows environmentId={thread.environmentId} threadId={thread.id} />
-    </>
-  );
+  return <SidebarThreadRow key={rowProps.variant} {...rowProps} thread={thread} sortable={bag} />;
 }
 export type SidebarSweepAction = "settle" | "unsettle" | "unsnooze";
 const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
@@ -933,6 +930,8 @@ type SidebarThreadRowProps = {
   timestampFormat: TimestampFormat;
   onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
   onThreadActivate: (threadRef: ScopedThreadRef) => void;
+  /** Opens a task's view; a task row opens it in place of its manager thread. */
+  onTaskActivate: (threadRef: ScopedThreadRef) => void;
   onStartRename: (threadRef: ScopedThreadRef, title: string) => void;
   onRenameTitleChange: (title: string) => void;
   onCommitRename: (threadRef: ScopedThreadRef, title: string) => void;
@@ -1039,6 +1038,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     onSnooze,
     onStartRename,
     onThreadActivate,
+    onTaskActivate,
     onThreadClick,
     onUnsettle,
     onUnsnooze,
@@ -1052,6 +1052,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
+  const task = useTask(threadRef);
+  const taskRing = task === null ? null : <TaskProgressRing task={task} />;
+  const taskSessionList = task === null ? null : <SidebarTaskSessions task={task} />;
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
     thread.environmentId,
@@ -1187,6 +1190,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // A preview's sample thread does not exist on the server, so hovering it fetches nothing.
   const intentPrefetch = props.preview ? NO_INTENT_PREFETCH : threadPrefetch;
   const handleClick = (event: ReactMouseEvent) => {
+    // Modifier clicks still select rows.
+    if (
+      task !== null &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !isSidebarNestedLinkClick(event.target)
+    ) {
+      onTaskActivate(threadRef);
+      return;
+    }
     onThreadClick(event, threadRef);
   };
   const wokeAt = isWoke ? props.wokeAt : null;
@@ -1208,7 +1222,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     }
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    onThreadActivate(threadRef);
+    if (task !== null) onTaskActivate(threadRef);
+    else onThreadActivate(threadRef);
   };
   const handleDoubleClick = (event: ReactMouseEvent) => {
     if (
@@ -1734,6 +1749,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
+            {taskRing}
             {title}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -1911,7 +1927,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
-          !outline && skipOffscreenClassName,
+          !outline && task === null && skipOffscreenClassName,
+          task !== null && TASK_BLOCK_CLASS_NAME,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
@@ -2006,6 +2023,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
+            {taskRing}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
@@ -2168,6 +2186,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
+        {taskSessionList}
       </li>
     );
   }
@@ -2181,7 +2200,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       // The hints are the rendered heights inside py-0.5. Revealing the open thread measures rows
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
-        "list-none py-0.5 [content-visibility:auto]",
+        "list-none py-0.5",
+        task === null ? "[content-visibility:auto]" : TASK_BLOCK_CLASS_NAME,
         sortable?.isDragging && "relative z-20",
         props.dragInGroup && "ps-5",
       )}
@@ -2358,6 +2378,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {metaLine}
         </div>
       </ThreadHoverCardTrigger>
+      {taskSessionList}
     </li>
   );
 });
