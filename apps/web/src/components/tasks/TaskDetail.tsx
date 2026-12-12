@@ -1,4 +1,5 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   threadRuntimeIsActive,
@@ -19,7 +20,9 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { useProject, useQuietThreadProjection, useThreadShell } from "../../state/entities";
+import { useEnvironment } from "../../state/environments";
 import { projectEnvironment } from "../../state/projects";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ChildThreadApprovals } from "../chat/ChildThreadApprovals";
@@ -31,20 +34,21 @@ import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
-import { NewTaskDialog } from "./NewTaskDialog";
 import {
-  taskSessions,
+  taskGroup,
   taskSpecPath,
   type Task,
+  type TaskSession,
   type TaskSessionKind,
   type TaskWorker,
 } from "./tasks.logic";
-import { refreshTaskSpecs, useOpenTaskThread } from "./taskSpecs";
+import { refreshTaskSpecs, useOpenTaskThread, useTaskSessions } from "./taskSpecs";
 import {
   ForkTag,
   ManagerTag,
+  SessionStatus,
   SpecInWorktreeReason,
-  SubtaskTag,
+  SessionTag,
   TaskStatus,
   TruncatedText,
   WorkerTag,
@@ -56,15 +60,11 @@ const DEPTH_MARGIN = ["", "ms-6", "ms-12"] as const;
 const SESSION_TAGS: Record<TaskSessionKind, ReactNode> = {
   fork: <ForkTag />,
   worker: <WorkerTag />,
-  subtask: <SubtaskTag />,
+  session: <SessionTag />,
 };
 
-/** A worker or a subtask thread under its task. */
-function ThreadCard(props: {
-  readonly worker: TaskWorker;
-  readonly tag: ReactNode;
-  readonly specPath?: string | undefined;
-}) {
+/** A session of a task, or its manager. */
+function ThreadCard(props: { readonly worker: TaskWorker; readonly tag: ReactNode }) {
   const gt = useGT();
   const openThread = useOpenTaskThread();
   const ref = scopeThreadRef(props.worker.shell.environmentId, props.worker.shell.id);
@@ -90,11 +90,7 @@ function ThreadCard(props: {
           text={shell.title}
           render={<h4 dir="auto" className="min-w-0 flex-1 truncate font-medium text-sm" />}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => openThread(ref, shell.worktreePath === null ? props.specPath : undefined)}
-        >
+        <Button size="sm" variant="outline" onClick={() => openThread(ref)}>
           <T>Open</T>
           <ArrowUpRightIcon />
         </Button>
@@ -173,7 +169,7 @@ function TaskSpecSection(props: {
   const addSpec = async () => {
     if (project === null) return;
     setAdding(true);
-    const path = taskSpecPath(manager.id, null);
+    const path = taskSpecPath(manager.id);
     const written = await writeFile({
       environmentId: manager.environmentId,
       input: { cwd, relativePath: path, contents: `# ${manager.title}\n` },
@@ -188,7 +184,7 @@ function TaskSpecSection(props: {
       });
       return;
     }
-    refreshTaskSpecs(manager.environmentId, cwd, null);
+    refreshTaskSpecs(manager.environmentId, cwd);
     if (manager.worktreePath === null) openThread(managerRef, path);
   };
 
@@ -266,13 +262,55 @@ function TaskSpecSection(props: {
   );
 }
 
+/** A finished worker the server no longer sends a shell for. */
+function FinishedWorkerCard(props: {
+  readonly environmentId: EnvironmentId;
+  readonly session: TaskSession;
+}) {
+  const openThread = useOpenTaskThread();
+  return (
+    <article
+      aria-label={props.session.title}
+      className="flex min-w-0 items-center gap-2 rounded-xl border bg-card p-3"
+    >
+      <SessionStatus session={props.session} />
+      <WorkerTag />
+      <TruncatedText
+        text={props.session.title}
+        render={<h4 dir="auto" className="min-w-0 flex-1 truncate font-medium text-sm" />}
+      />
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => openThread(scopeThreadRef(props.environmentId, props.session.threadId))}
+      >
+        <T>Open</T>
+        <ArrowUpRightIcon />
+      </Button>
+    </article>
+  );
+}
+
 export function TaskDetail(props: { readonly task: Task; readonly projectName: string }) {
   const gt = useGT();
   const openThread = useOpenTaskThread();
   const managerRef = scopeThreadRef(props.task.manager.environmentId, props.task.manager.id);
   const manager = useThreadShell(managerRef) ?? props.task.manager;
   const project = useProject(scopeProjectRef(manager.environmentId, manager.projectId));
-  const [newSubtaskOpen, setNewSubtaskOpen] = useState(false);
+  const openDraft = useNewThreadHandler();
+  // With Thread groups off, the server starts the thread ungrouped, so it would not join the task.
+  const groupsEnabled =
+    useEnvironment(manager.environmentId)?.serverConfig?.settings.threadGroupsEnabled === true;
+  const newSessionReason =
+    project === null ? (
+      gt`The task's project is not available.`
+    ) : !groupsEnabled ? (
+      <T>
+        Turn on Thread groups in Settings → Labs. A new session joins its task through the task's
+        thread group.
+      </T>
+    ) : null;
+  const sessions = useTaskSessions(props.task);
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-6">
       <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -299,36 +337,37 @@ export function TaskDetail(props: { readonly task: Task; readonly projectName: s
               <Button
                 size="sm"
                 variant="outline"
-                disabled={project === null}
-                onClick={() => setNewSubtaskOpen(true)}
+                disabled={newSessionReason !== null}
+                onClick={() =>
+                  void openDraft(scopeProjectRef(manager.environmentId, manager.projectId), {
+                    group: taskGroup(manager),
+                  })
+                }
               />
             }
-            label={project === null ? gt`The task's project is not available.` : null}
+            label={newSessionReason}
           >
             <PlusIcon />
-            <T>New subtask</T>
+            <T context="button, opens a new session that joins the task">New session</T>
           </SharedTooltipTrigger>
         </div>
         <ThreadCard worker={{ shell: manager, depth: 0 }} tag={<ManagerTag />} />
-        {taskSessions(props.task).map((session) => (
-          <ThreadCard
-            key={session.shell.id}
-            worker={session}
-            tag={SESSION_TAGS[session.kind]}
-            specPath={session.specPath}
-          />
-        ))}
+        {sessions.map((session) =>
+          session.shell === null ? (
+            <FinishedWorkerCard
+              key={session.threadId}
+              environmentId={manager.environmentId}
+              session={session}
+            />
+          ) : (
+            <ThreadCard
+              key={session.threadId}
+              worker={{ shell: session.shell, depth: session.depth }}
+              tag={SESSION_TAGS[session.kind]}
+            />
+          ),
+        )}
       </section>
-      <NewTaskDialog
-        parent={
-          project === null
-            ? null
-            : { threadId: manager.id, project, modelSelection: manager.modelSelection }
-        }
-        open={newSubtaskOpen}
-        onOpenChange={setNewSubtaskOpen}
-        onCreated={openThread}
-      />
     </div>
   );
 }

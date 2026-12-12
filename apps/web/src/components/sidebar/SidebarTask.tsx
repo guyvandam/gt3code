@@ -4,11 +4,11 @@ import { useGT } from "gt-react";
 import { isThreadBusy, taskSessions, type Task } from "../tasks/tasks.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-/** Forks and subtasks; workers show with their own session, not as task rows. */
+/** Added sessions and forks; workers show with their own session, not as task rows. */
 export const sidebarSessions = (task: Task): EnvironmentThreadShell[] =>
-  taskSessions(task)
-    .filter((session) => session.kind !== "worker")
-    .map((session) => session.shell);
+  taskSessions(task).flatMap((session) =>
+    session.kind === "worker" || session.shell === null ? [] : [session.shell],
+  );
 
 /** A ring that fills as the task's sessions finish. */
 export function TaskProgressRing(props: { readonly task: Task }) {
