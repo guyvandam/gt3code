@@ -79,7 +79,7 @@ import {
 } from "@t3tools/contracts";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -283,6 +283,7 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 import {
   SidebarSearchResultRow,
   SortableThreadRow,
+  SidebarOutlineConnector,
   TaskSessionThreadRow,
   type SidebarProviderEntry,
   type SidebarSweepAction,
@@ -1248,6 +1249,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setPersistedProjectScopeKeys([]);
   }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys]);
   const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
+  const [openSettledTaskKeys, setOpenSettledTaskKeys] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const toggleSettledTaskSessions = (taskKey: string) =>
+    setOpenSettledTaskKeys((current) => {
+      const next = new Set(current);
+      if (!next.delete(taskKey)) next.add(taskKey);
+      return next;
+    });
   const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
   if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
     setDepartingThreadKey(null);
@@ -3759,9 +3769,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const outline = outlines.get(threadKey);
                       const task = taskParent ? undefined : sidebarTaskByKey.get(threadKey);
                       const sessions = task === undefined ? [] : sidebarSessions(task);
+                      const isRouteRow = (session: EnvironmentThreadShell) =>
+                        threadShellKey(session) === routeRowThreadKey;
                       const taskActive =
-                        routeRowThreadKey === threadKey ||
-                        sessions.some((session) => threadShellKey(session) === routeRowThreadKey);
+                        routeRowThreadKey === threadKey || sessions.some(isRouteRow);
+                      const activeSessions = sessions.filter(
+                        (session) => session.settledOverride !== "settled",
+                      );
+                      const settledSessions = sessions.filter(
+                        (session) => session.settledOverride === "settled",
+                      );
+                      // The open thread's row stays in sight, like a row in a collapsed group.
+                      const settledOpen =
+                        openSettledTaskKeys.has(threadKey) || settledSessions.some(isRouteRow);
+                      const sessionRow = (session: EnvironmentThreadShell, last: boolean) =>
+                        renderThreadRow(session, section, undefined, {
+                          key: threadKey,
+                          last,
+                          active: taskActive,
+                        });
                       const Row = taskParent ? TaskSessionThreadRow : MemoSortableThreadRow;
                       const rowVariant =
                         outline || taskParent
@@ -3778,15 +3804,53 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           key={threadKey}
                           task={task}
                           taskSessions={
-                            sessions.length === 0
-                              ? undefined
-                              : sessions.map((session, index) =>
-                                  renderThreadRow(session, section, undefined, {
-                                    key: threadKey,
-                                    last: index === sessions.length - 1,
-                                    active: taskActive,
-                                  }),
-                                )
+                            sessions.length === 0 ? undefined : (
+                              <>
+                                {activeSessions.map((session, index) =>
+                                  sessionRow(
+                                    session,
+                                    settledSessions.length === 0 &&
+                                      index === activeSessions.length - 1,
+                                  ),
+                                )}
+                                {settledSessions.length === 0 ? null : (
+                                  <li className="relative list-none ps-5">
+                                    <SidebarOutlineConnector
+                                      last={!settledOpen}
+                                      active={taskActive}
+                                    />
+                                    <button
+                                      type="button"
+                                      aria-expanded={settledOpen}
+                                      data-sidebar-row={`${threadKey}:settled`}
+                                      data-sidebar-parent={threadKey}
+                                      onClick={() => toggleSettledTaskSessions(threadKey)}
+                                      className={REVEAL_ROW_CLASS_NAME}
+                                    >
+                                      <ChevronRightIcon
+                                        aria-hidden
+                                        className={cn(
+                                          "size-4 shrink-0",
+                                          settledOpen && "rotate-90",
+                                        )}
+                                      />
+                                      {gt`${plural(
+                                        { count: settledSessions.length },
+                                        {
+                                          one: part`${{ count: settledSessions.length }} settled session`,
+                                          other: part`${{ count: settledSessions.length }} settled sessions`,
+                                        },
+                                      )}`}
+                                    </button>
+                                  </li>
+                                )}
+                                {settledOpen
+                                  ? settledSessions.map((session, index) =>
+                                      sessionRow(session, index === settledSessions.length - 1),
+                                    )
+                                  : null}
+                              </>
+                            )
                           }
                           sortableId={threadKey}
                           contextDrag={isContextDrag}

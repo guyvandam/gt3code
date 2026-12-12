@@ -577,6 +577,28 @@ export const SIDEBAR_GROUP_DRAG_OFFSET = "--sidebar-group-drag-y";
 export const SIDEBAR_SORTABLE_DRAG_DISABLED = { draggable: true } as const;
 export const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
 
+/** The tree line from a parent to a row under it; the row's `li` is `relative ps-5`. */
+export function SidebarOutlineConnector(props: {
+  readonly last: boolean;
+  readonly active: boolean;
+}) {
+  // One opacity group: the rail and the branch share pixels where they meet, and two
+  // translucent lines add up there. It ends at the row surface.
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute start-3 -top-px bottom-0 w-2 text-sidebar-foreground",
+        props.active ? "opacity-40" : "opacity-20",
+      )}
+    >
+      {props.last ? null : <span className="absolute inset-y-0 start-0 w-px bg-current" />}
+      {/* Meets the middle of the title line at any interface font size. */}
+      <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+    </span>
+  );
+}
+
 /**
  * The sidebar arranges rows from quiet shells, which hold still while a thread streams; reading
  * the live shell here re-renders only this row.
@@ -1841,22 +1863,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         )}
       >
         {outline && props.dragInGroup !== false ? (
-          // One opacity group: the rail and the branch share pixels where they meet, and two
-          // translucent lines add up there. It ends at the row surface.
-          <span
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
-              "text-sidebar-foreground",
-              props.activeGroup ? "opacity-40" : "opacity-20",
-            )}
-          >
-            {props.lastInGroup ? null : (
-              <span className="absolute inset-y-0 start-0 w-px bg-current" />
-            )}
-            {/* Meets the middle of the title line at any interface font size. */}
-            <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
-          </span>
+          <SidebarOutlineConnector
+            last={props.lastInGroup === true}
+            active={props.activeGroup === true}
+          />
         ) : null}
         <ThreadHoverCardTrigger
           card={detailsTooltip}

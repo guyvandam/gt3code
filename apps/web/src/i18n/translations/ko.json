@@ -7541,6 +7541,16 @@
   "90ed733a01d81862": [["project"], "에 활성 스레드가 없습니다"],
   "88ebc386a522f422": "이 프로젝트들에 아직 스레드가 없습니다",
   "cbe7b2d6bc34a814": [["project"], "에 아직 스레드가 없습니다"],
+  "1e820fd02bf0c246": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " settled session"],
+        "other": [["count"], " settled sessions"]
+      }
+    ]
+  ],
   "9d9449dceadb1b2c": [
     [
       "count",
