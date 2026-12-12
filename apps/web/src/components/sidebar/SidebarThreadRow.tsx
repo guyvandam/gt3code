@@ -96,8 +96,12 @@ import {
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { SidebarTaskSessions, TASK_BLOCK_CLASS_NAME, TaskProgressRing } from "./SidebarTask";
-import { useTask } from "../tasks/taskSpecs";
+import {
+  SidebarTaskSessions,
+  TASK_BLOCK_CLASS_NAME,
+  TaskProgressRing,
+  useSidebarTask,
+} from "./SidebarTask";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -848,7 +852,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
-  const task = useTask(threadRef);
+  // A thread with only workers stays a plain thread; its subagents show as they do anywhere.
+  const task = useSidebarTask(threadRef);
   const taskRing = task === null ? null : <TaskProgressRing task={task} />;
   const taskSessionList =
     task === null ? null : (
