@@ -850,7 +850,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const threadKey = scopedThreadKey(threadRef);
   const task = useTask(threadRef);
   const taskRing = task === null ? null : <TaskProgressRing task={task} />;
-  const taskSessionList = task === null ? null : <SidebarTaskSessions task={task} />;
+  const taskSessionList =
+    task === null ? null : (
+      <SidebarTaskSessions
+        task={task}
+        settlement={props.settlementSupported ? { onSettle, onUnsettle } : null}
+      />
+    );
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
     thread.environmentId,
