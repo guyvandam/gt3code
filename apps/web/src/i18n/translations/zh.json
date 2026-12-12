@@ -7368,6 +7368,16 @@
   "90ed733a01d81862": [["project"], " 中没有活跃会话"],
   "88ebc386a522f422": "这些项目中暂无会话",
   "cbe7b2d6bc34a814": [["project"], " 中暂无会话"],
+  "1e820fd02bf0c246": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " settled session"],
+        "other": [["count"], " settled sessions"]
+      }
+    ]
+  ],
   "9d9449dceadb1b2c": [
     [
       "count",

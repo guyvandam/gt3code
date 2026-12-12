@@ -8029,6 +8029,16 @@
   "90ed733a01d81862": ["Nenhuma thread ativa em ", ["project"]],
   "88ebc386a522f422": "Ainda não há threads nestes projetos",
   "cbe7b2d6bc34a814": ["Ainda não há threads em ", ["project"]],
+  "1e820fd02bf0c246": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " settled session"],
+        "other": [["count"], " settled sessions"]
+      }
+    ]
+  ],
   "9d9449dceadb1b2c": [
     [
       "count",
