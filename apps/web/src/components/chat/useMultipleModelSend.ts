@@ -28,7 +28,6 @@ import { draftSendGroup } from "../../lib/draftThreadGroup";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
-import { useAddSubtaskSpec } from "../tasks/taskSpecs";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   boundAttachmentIds,
@@ -83,7 +82,6 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
     setThreadError,
   } = input;
   const navigate = useNavigate();
-  const addSubtaskSpec = useAddSubtaskSpec();
   const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {
     reportFailure: false,
   });
@@ -161,12 +159,11 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
           clearedDraftSnapshot &&
         appAtomRegistry.get(fanoutSelectionsAtom) === submittedSelections;
       setThreadError(threadId, null);
-      const draftSession = draftId
-        ? useComposerDraftStore.getState().getDraftSession(draftId)
-        : null;
-      // Every thread a group draft starts joins the draft's group, and its task as a subtask.
-      const group = draftSendGroup(draftSession?.group, environmentId);
-      const taskThreadId = draftSession?.taskThreadId ?? null;
+      // Every thread a group draft starts joins the draft's group.
+      const group = draftSendGroup(
+        draftId ? useComposerDraftStore.getState().getDraftSession(draftId)?.group : undefined,
+        environmentId,
+      );
       const starts = Promise.all(
         targets.map(async (target) => {
           const started = await startFanoutThread({
@@ -180,8 +177,8 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
             ]),
             model: target.selection.model,
             uncertainSubmissions: uncertainSubmissionsRef.current,
-            start: async (targetThreadId) => {
-              const result = await startThreadTurn({
+            start: (targetThreadId) => {
+              return startThreadTurn({
                 environmentId,
                 input: {
                   threadId: targetThreadId,
@@ -222,16 +219,6 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                   createdAt: createdAt,
                 },
               });
-              if (result._tag === "Success" && taskThreadId !== null) {
-                void addSubtaskSpec(
-                  environmentId,
-                  project.workspaceRoot,
-                  targetThreadId,
-                  taskThreadId,
-                  sendSnapshot.messageText,
-                );
-              }
-              return result;
             },
             openThread: (threadId) =>
               void navigate({

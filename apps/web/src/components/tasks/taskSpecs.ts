@@ -1,30 +1,22 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type {
-  EnvironmentId,
-  ProjectListEntriesResult,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectListEntriesResult, ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { useGT, useMessages } from "gt-react";
 
 import { useRightPanelStore } from "../../rightPanelStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentProjects, projectEnvironment } from "../../state/projects";
 import { environmentThreadShells } from "../../state/threads";
-import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { toastManager } from "../ui/toast";
+import { useQuietThreadProjection } from "../../state/entities";
 import {
   deriveTasks,
   parseTaskSpecPath,
   TASK_SPEC_ROOT,
-  taskSpecPath,
+  taskSessions,
   type Task,
+  type TaskSession,
   type TaskSpec,
 } from "./tasks.logic";
 
@@ -38,7 +30,7 @@ interface TaskSpecs {
   readonly loading: boolean;
 }
 
-/** One project's spec files. The server lists one folder level per call. */
+/** One project's spec files. */
 const projectSpecsAtom = Atom.family((key: string) => {
   const [environmentId, cwd] = JSON.parse(key) as [EnvironmentId, string];
   return Atom.make((get): TaskSpecs => {
@@ -50,16 +42,9 @@ const projectSpecsAtom = Atom.family((key: string) => {
       return AsyncResult.getOrElse(result, () => null)?.entries ?? [];
     };
     for (const entry of entriesOf(get(listing(environmentId, cwd, TASK_SPEC_ROOT)))) {
-      const files =
-        entry.kind === "directory"
-          ? entriesOf(get(listing(environmentId, cwd, entry.path)))
-          : [entry];
-      for (const file of files) {
-        const parsed = file.kind === "file" ? parseTaskSpecPath(file.path) : null;
-        if (parsed !== null) {
-          specs.set(threadKey({ environmentId, threadId: parsed.threadId }), parsed.spec);
-        }
-      }
+      const threadId = entry.kind === "file" ? parseTaskSpecPath(entry.path) : null;
+      if (threadId !== null)
+        specs.set(threadKey({ environmentId, threadId }), { path: entry.path });
     }
     return { specs, loading };
   }).pipe(Atom.withLabel(`task-specs:${key}`));
@@ -98,20 +83,28 @@ export function useAllTasks(): ReadonlyArray<Task> {
   return useAtomValue(allTasksAtom);
 }
 
-/** The task or subtask a thread manages, or null. */
+/** The task a thread manages, or null. */
 const taskAtom = Atom.family((key: string) =>
-  Atom.make((get): Task | null => {
-    for (const task of get(allTasksAtom)) {
-      for (const candidate of [task, ...task.subtasks]) {
-        if (candidate.key === key) return candidate;
-      }
-    }
-    return null;
-  }).pipe(Atom.withLabel(`tasks:one:${key}`)),
+  Atom.make((get): Task | null => get(allTasksAtom).find((task) => task.key === key) ?? null).pipe(
+    Atom.withLabel(`tasks:one:${key}`),
+  ),
 );
 
 export function useTask(ref: ScopedThreadRef): Task | null {
   return useAtomValue(taskAtom(threadKey(ref)));
+}
+
+const NO_SESSIONS: ReadonlyArray<TaskSession> = [];
+
+/**
+ * Every session of a task. The server stops sending a worker's shell once it finishes, so
+ * finished workers come from the manager's record of the tasks it delegated.
+ */
+export function useTaskSessions(task: Task | null): ReadonlyArray<TaskSession> {
+  const projection = useQuietThreadProjection(
+    task === null ? null : { environmentId: task.manager.environmentId, threadId: task.manager.id },
+  );
+  return task === null ? NO_SESSIONS : taskSessions(task, projection?.projection.subagents);
 }
 
 /** The thread's spec file in its project, or null. */
@@ -127,16 +120,9 @@ export function useThreadTaskSpec(
   return specs.specs.get(threadKey(ref)) ?? null;
 }
 
-/** Reads the spec folders again after a new spec file. */
-export function refreshTaskSpecs(
-  environmentId: EnvironmentId,
-  cwd: string,
-  parentThreadId: ThreadId | null,
-): void {
+/** Reads the spec folder again after a new spec file. */
+export function refreshTaskSpecs(environmentId: EnvironmentId, cwd: string): void {
   appAtomRegistry.refresh(listing(environmentId, cwd, TASK_SPEC_ROOT));
-  if (parentThreadId !== null) {
-    appAtomRegistry.refresh(listing(environmentId, cwd, `${TASK_SPEC_ROOT}/${parentThreadId}`));
-  }
 }
 
 /** Opens the thread; with a spec path, the spec file opens in its right panel. */
@@ -146,38 +132,4 @@ export function useOpenTaskThread() {
     if (specPath !== undefined) useRightPanelStore.getState().openFile(ref, specPath);
     void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
   };
-}
-
-/** Makes a thread a subtask: its spec file goes in the task's spec folder. */
-export function useAddSubtaskSpec() {
-  const gt = useGT();
-  const m = useMessages();
-  const writeFile = useAtomCommand(projectEnvironment.writeFile, { reportFailure: false });
-  const addSubtaskSpec = async (
-    environmentId: EnvironmentId,
-    cwd: string,
-    threadId: ThreadId,
-    taskThreadId: ThreadId,
-    contents: string,
-  ): Promise<void> => {
-    const written = await writeFile({
-      environmentId,
-      input: { cwd, relativePath: taskSpecPath(threadId, taskThreadId), contents },
-    });
-    if (written._tag === "Failure") {
-      toastManager.add({
-        type: "error",
-        title: gt`Could not add the thread to the task`,
-        description:
-          thrownErrorMessage(squashAtomCommandFailure(written), m) ?? gt`An error occurred.`,
-        actionProps: {
-          children: gt`Retry`,
-          onClick: () => void addSubtaskSpec(environmentId, cwd, threadId, taskThreadId, contents),
-        },
-      });
-      return;
-    }
-    refreshTaskSpecs(environmentId, cwd, taskThreadId);
-  };
-  return addSubtaskSpec;
 }

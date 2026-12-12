@@ -7,8 +7,10 @@ import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
   type EnvironmentId,
+  type OrchestrationV2Subagent,
   type OrchestrationV2ThreadShell,
   ThreadId,
+  type ThreadGroup,
 } from "@t3tools/contracts";
 import { normalizeSearchQuery, scoreSubsequenceMatch } from "@t3tools/shared/searchRanking";
 
@@ -85,50 +87,52 @@ export function collectTaskWorkers<T extends WorkerNode>(
   return workers;
 }
 
-/** A thread's spec file; a subtask's file sits in its parent task's folder. */
+/** A task's spec file, its wiki. */
 export interface TaskSpec {
   readonly path: string;
-  readonly parentThreadId: ThreadId | null;
 }
 
 export const TASK_SPEC_ROOT = ".t3/specs";
 
-export function taskSpecPath(threadId: ThreadId, parentThreadId: ThreadId | null): string {
-  return parentThreadId === null
-    ? `${TASK_SPEC_ROOT}/${threadId}.md`
-    : `${TASK_SPEC_ROOT}/${parentThreadId}/${threadId}.md`;
+export function taskSpecPath(threadId: ThreadId): string {
+  return `${TASK_SPEC_ROOT}/${threadId}.md`;
 }
 
-const TASK_SPEC_PATH = /^\.t3\/specs\/(?:([^/]+)\/)?([^/]+)\.md$/;
+const TASK_SPEC_PATH = /^\.t3\/specs\/([^/]+)\.md$/;
 
 /** The thread a spec file belongs to, or null for any other path. */
-export function parseTaskSpecPath(
-  path: string,
-): { readonly threadId: ThreadId; readonly spec: TaskSpec } | null {
+export function parseTaskSpecPath(path: string): ThreadId | null {
   const match = TASK_SPEC_PATH.exec(path);
-  if (match === null) return null;
+  return match === null ? null : ThreadId.make(match[1]!);
+}
+
+/**
+ * The thread group a task's added sessions join. Group ids allow only letters, digits, `_` and
+ * `-`, and names stop at 80 characters.
+ */
+export function taskGroup(manager: Pick<EnvironmentThreadShell, "id" | "title">): ThreadGroup {
   return {
-    threadId: ThreadId.make(match[2]!),
-    spec: { path, parentThreadId: match[1] === undefined ? null : ThreadId.make(match[1]) },
+    id: `task-${manager.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`.slice(0, 64),
+    name: manager.title.slice(0, 80).trim() || "Task",
   };
 }
 
-/** A manager thread, its forks, the workers it started with delegate_task, and its subtasks. */
+/** A manager thread with a spec, and the sessions connected to it. */
 export interface Task {
   readonly key: string;
   readonly manager: EnvironmentThreadShell;
   readonly spec: TaskSpec | null;
+  /** Sessions added to the task: threads in the task's group. */
+  readonly members: ReadonlyArray<EnvironmentThreadShell>;
   /** Threads forked from the manager, and forks of those forks. */
   readonly forks: ReadonlyArray<EnvironmentThreadShell>;
   readonly workers: ReadonlyArray<TaskWorker>;
-  readonly subtasks: ReadonlyArray<Task>;
   readonly active: boolean;
   readonly updatedAt: string;
 }
 
 /**
- * Every listed root thread with a spec file or a worker, the most recently updated first. A
- * thread whose spec sits in another task's folder shows as that task's subtask.
+ * Every listed root thread with a spec file or a worker, the most recently updated first.
  * `specs` is keyed by `threadKey`.
  */
 export function deriveTasks(
@@ -145,12 +149,20 @@ export function deriveTasks(
   for (const environmentShells of shellsByEnvironment.values()) {
     const workersByParent = groupWorkersByParent(environmentShells, (shell) => shell.source);
     const forksBySource = new Map<ThreadId, EnvironmentThreadShell[]>();
+    const membersByGroup = new Map<string, EnvironmentThreadShell[]>();
     for (const shell of environmentShells) {
-      if (shell.archivedAt !== null || shell.forkedFrom?.type !== "run") continue;
-      const sourceId = shell.forkedFrom.threadId;
-      const siblings = forksBySource.get(sourceId);
-      if (siblings) siblings.push(shell);
-      else forksBySource.set(sourceId, [shell]);
+      if (shell.archivedAt !== null) continue;
+      if (shell.forkedFrom?.type === "run") {
+        const siblings = forksBySource.get(shell.forkedFrom.threadId);
+        if (siblings) siblings.push(shell);
+        else forksBySource.set(shell.forkedFrom.threadId, [shell]);
+      }
+      const groupId = shell.group?.id;
+      if (groupId !== undefined) {
+        const members = membersByGroup.get(groupId);
+        if (members) members.push(shell);
+        else membersByGroup.set(groupId, [shell]);
+      }
     }
     const collectForks = (managerId: ThreadId) => {
       const forks: EnvironmentThreadShell[] = [];
@@ -166,7 +178,6 @@ export function deriveTasks(
       }
       return forks;
     };
-    const own = new Map<ThreadId, Task>();
     for (const manager of environmentShells) {
       if (manager.archivedAt !== null || !isListedThreadLineage(manager.lineage)) continue;
       const workers = collectTaskWorkers(manager.id, workersByParent).map(({ thread, depth }) => ({
@@ -177,14 +188,17 @@ export function deriveTasks(
       const spec = specs.get(key) ?? null;
       if (workers.length === 0 && spec === null) continue;
       const forks = collectForks(manager.id);
-      const sessions = [...forks, ...workers.map(({ shell }) => shell)];
-      own.set(manager.id, {
+      const members = (membersByGroup.get(taskGroup(manager).id) ?? []).filter(
+        (member) => member.id !== manager.id,
+      );
+      const sessions = [...members, ...forks, ...workers.map(({ shell }) => shell)];
+      tasks.push({
         key,
         manager,
         spec,
+        members,
         forks,
         workers,
-        subtasks: [],
         active: isThreadBusy(manager) || sessions.some(isThreadBusy),
         updatedAt: sessions.reduce(
           (latest, shell) => (shell.updatedAt > latest ? shell.updatedAt : latest),
@@ -192,75 +206,81 @@ export function deriveTasks(
         ),
       });
     }
-    const subtasksByParent = new Map<ThreadId, Task[]>();
-    for (const task of own.values()) {
-      const parentId = task.spec?.parentThreadId ?? null;
-      if (parentId === null || !own.has(parentId)) continue;
-      const siblings = subtasksByParent.get(parentId);
-      if (siblings) siblings.push(task);
-      else subtasksByParent.set(parentId, [task]);
-    }
-    for (const task of own.values()) {
-      const parentId = task.spec?.parentThreadId ?? null;
-      if (parentId !== null && own.has(parentId)) continue;
-      const subtasks = (subtasksByParent.get(task.manager.id) ?? []).sort(byUpdatedAt);
-      tasks.push({
-        ...task,
-        subtasks,
-        active: task.active || subtasks.some((subtask) => subtask.active),
-        updatedAt: subtasks.reduce(
-          (latest, subtask) => (subtask.updatedAt > latest ? subtask.updatedAt : latest),
-          task.updatedAt,
-        ),
-      });
-    }
   }
-  return tasks.sort(byUpdatedAt);
+  return tasks.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
-const byUpdatedAt = (left: Task, right: Task) => right.updatedAt.localeCompare(left.updatedAt);
+export type TaskSessionKind = "session" | "fork" | "worker";
 
-export type TaskSessionKind = "fork" | "worker" | "subtask";
+/** A finished worker the server no longer sends a shell for; the manager's record describes it. */
+export type FinishedWorker = Pick<
+  OrchestrationV2Subagent,
+  "childThreadId" | "origin" | "remoteChild" | "title" | "prompt" | "status"
+>;
 
 /** A thread connected to a task, other than its manager. */
 export interface TaskSession {
-  readonly shell: EnvironmentThreadShell;
+  readonly threadId: ThreadId;
+  readonly title: string;
+  /** Null for a finished worker known only from the manager's record. */
+  readonly shell: EnvironmentThreadShell | null;
+  readonly workerStatus: FinishedWorker["status"] | null;
   readonly kind: TaskSessionKind;
-  /** 0 under the manager; a subtask's workers sit one level deeper. */
+  /** Workers started by other workers sit deeper. */
   readonly depth: number;
-  readonly specPath?: string | undefined;
 }
 
-/** Forks, then workers, then each subtask followed by its workers. */
-export function taskSessions(task: Task): TaskSession[] {
+const fromShell = (shell: EnvironmentThreadShell, kind: TaskSessionKind, depth = 0) => ({
+  threadId: shell.id,
+  title: shell.title,
+  shell,
+  workerStatus: null,
+  kind,
+  depth,
+});
+
+/**
+ * Added sessions, then forks, then workers. `finishedWorkers` are the manager's own delegated
+ * tasks; those still running already come in as shells.
+ */
+export function taskSessions(
+  task: Task,
+  finishedWorkers: ReadonlyArray<FinishedWorker> = [],
+): TaskSession[] {
+  const live = new Set(task.workers.map(({ shell }) => shell.id));
+  const finished = finishedWorkers.flatMap((worker) =>
+    worker.origin === "app_owned" &&
+    worker.childThreadId !== null &&
+    worker.remoteChild === undefined &&
+    !live.has(worker.childThreadId)
+      ? [
+          {
+            threadId: worker.childThreadId,
+            title: worker.title ?? worker.prompt.split("\n")[0] ?? "",
+            shell: null,
+            workerStatus: worker.status,
+            kind: "worker" as const,
+            depth: 0,
+          },
+        ]
+      : [],
+  );
   return [
-    ...task.forks.map((shell) => ({ shell, kind: "fork" as const, depth: 0 })),
-    ...task.workers.map(({ shell, depth }) => ({ shell, kind: "worker" as const, depth })),
-    ...task.subtasks.flatMap((subtask) => [
-      { shell: subtask.manager, kind: "subtask" as const, depth: 0, specPath: subtask.spec?.path },
-      ...subtask.workers.map(({ shell, depth }) => ({
-        shell,
-        kind: "worker" as const,
-        depth: depth + 1,
-      })),
-    ]),
+    ...task.members.map((shell) => fromShell(shell, "session")),
+    ...task.forks.map((shell) => fromShell(shell, "fork")),
+    ...task.workers.map(({ shell, depth }) => fromShell(shell, "worker", depth)),
+    ...finished,
   ];
 }
 
-/** The task or subtask whose manager is the given thread. */
 export function findTask(
   tasks: ReadonlyArray<Task>,
   environmentId: string,
   threadId: string,
 ): Task | undefined {
-  for (const task of tasks) {
-    const found = [task, ...task.subtasks].find(
-      (candidate) =>
-        candidate.manager.environmentId === environmentId && candidate.manager.id === threadId,
-    );
-    if (found) return found;
-  }
-  return undefined;
+  return tasks.find(
+    (task) => task.manager.environmentId === environmentId && task.manager.id === threadId,
+  );
 }
 
 /** Fuzzy match on the task title and project name, best match first. */

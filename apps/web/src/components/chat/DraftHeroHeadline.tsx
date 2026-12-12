@@ -58,7 +58,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
-import { DraftHeroTaskPicker } from "./DraftHeroTaskPicker";
+import { taskGroup } from "../tasks/tasks.logic";
+import { DraftHeroTaskPicker, useProjectTasks } from "./DraftHeroTaskPicker";
 import { TriageDraftHero } from "./TriageDraftHero";
 
 const ADD_PROJECT_VALUE = "add-project";
@@ -90,13 +91,19 @@ export function DraftHeroHeadline({
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
   );
-  const groupName = useComposerDraftStore((store) =>
-    draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
+  const group = useComposerDraftStore((store) =>
+    draftId ? (store.getDraftSession(draftId)?.group ?? null) : null,
   );
   // A machine with Thread groups off starts the thread ungrouped, so the draft names no group.
   const sendsToGroup =
     environments.find((entry) => entry.environmentId === activeProjectRef?.environmentId)
       ?.serverConfig?.settings.threadGroupsEnabled === true;
+  const projectTasks = useProjectTasks(activeProjectRef);
+  // A task's group shows as the task picker's choice, not again as a group.
+  const groupName =
+    group === null || projectTasks.some((task) => taskGroup(task.manager).id === group.id)
+      ? null
+      : group.name;
   const openAddProject = () => openCommandPalette({ open: "add-project", draftId });
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const openProjectDraft = useNewThreadHandler();
@@ -278,9 +285,13 @@ export function DraftHeroHeadline({
           <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
         </p>
       )}
-      {draftId === null || activeProjectRef === null || isScratchDraft ? null : (
+      {draftId === null || activeProjectRef === null || isScratchDraft || !sendsToGroup ? null : (
         <p className="mt-2 flex max-w-full items-center justify-center text-sm">
-          <DraftHeroTaskPicker draftId={draftId} projectRef={activeProjectRef} />
+          <DraftHeroTaskPicker
+            draftId={draftId}
+            projectRef={activeProjectRef}
+            tasks={projectTasks}
+          />
         </p>
       )}
     </div>
