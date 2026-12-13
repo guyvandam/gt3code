@@ -1218,11 +1218,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const threads = useQuietThreadShells(isSearchingThreads);
   // A thread with a spec file is a task; its sessions draw under it, not in the list.
   const sidebarTaskByKey = new Map<string, Task>();
+  const taskKeys = new Set<string>();
   const taskSessionKeys = new Set<string>();
   const allTasks = useAllTasks();
   for (const task of allTasks) {
     if (task.spec === null) continue;
     sidebarTaskByKey.set(threadShellKey(task.manager), task);
+    taskKeys.add(threadShellKey(task.manager));
     for (const session of sidebarSessions(task)) taskSessionKeys.add(threadShellKey(session));
   }
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
@@ -1492,6 +1494,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       threadKeys: allOrderedThreadKeys,
       settledThreads,
       loadedThreads: threads,
+      taskKeys,
     });
   // Unpin group also covers pinned members the outline hides (other projects, snoozed, settled),
   // since any of them would bring the group back to Pinned.

@@ -10,6 +10,7 @@ import {
   withAssistantCitationComment,
 } from "@t3tools/shared/assistantCitations";
 import { detectComposerTrigger, type ComposerTrigger } from "@t3tools/shared/composerTrigger";
+import { trimMessageText } from "@t3tools/shared/model";
 import {
   splitPromptIntoComposerSegments,
   type ComposerPromptSegment,
@@ -26,8 +27,19 @@ export {
   type ComposerTrigger,
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
-export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork";
+export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork" | "ns";
 export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
+
+/** `/ns [work]` as the whole message, as the request the agent gets. Other text stays as it is. */
+export function expandNewSessionCommand(text: string): string {
+  const match = /^\/ns(?=\s|$)([\s\S]*)$/i.exec(text.trim());
+  if (!match) return text;
+  const work = trimMessageText(match[1] ?? "") || "the work we just discussed";
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- Sent to the agent, which reads English.
+  return `New session: ${work}
+
+Start it with \`delegate_task\` as a worker under this thread, one worker for each separate subject. \`create_threads\` and \`t3_thread_launch\` start threads outside this one. Give each worker a brief that stands alone, reply with its link, and manage it until it is done.`;
+}
 
 export function isPathSuggestionCurrent(
   searchTarget: ComposerPathSearchTarget,
