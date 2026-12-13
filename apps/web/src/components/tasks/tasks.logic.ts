@@ -51,7 +51,7 @@ type WorkerNode = Pick<OrchestrationV2ThreadShell, "id" | "lineage"> & {
 };
 
 /** Unarchived workers keyed by parent thread id. Threads must share one environment. */
-export function groupWorkersByParent<T extends WorkerNode>(
+function groupWorkersByParent<T extends WorkerNode>(
   threads: Iterable<T>,
   source: (thread: T) => Pick<OrchestrationV2ThreadShell, "lineage" | "creationSource">,
 ): ReadonlyMap<ThreadId, ReadonlyArray<T>> {
@@ -69,7 +69,7 @@ export function groupWorkersByParent<T extends WorkerNode>(
 }
 
 /** A manager's workers in tree order: each worker is followed by its own workers. */
-export function collectTaskWorkers<T extends WorkerNode>(
+function collectTaskWorkers<T extends WorkerNode>(
   managerId: ThreadId,
   workersByParent: ReadonlyMap<ThreadId, ReadonlyArray<T>>,
 ): Array<{ readonly thread: T; readonly depth: number }> {
@@ -106,15 +106,23 @@ export function parseTaskSpecPath(path: string): ThreadId | null {
   return match === null ? null : ThreadId.make(match[1]!);
 }
 
+/** Group ids allow only letters, digits, `_` and `-`. */
+const ungroupedTaskGroupId = (managerId: ThreadId) =>
+  `task-${managerId.replace(/[^a-zA-Z0-9_-]/g, "-")}`.slice(0, 64);
+
 /**
- * The thread group a task's added sessions join. Group ids allow only letters, digits, `_` and
- * `-`, and names stop at 80 characters.
+ * The thread group a task's added sessions join: the manager's own, or one named after it. The
+ * server puts an ungrouped manager in a new group when its agent starts a thread.
  */
-export function taskGroup(manager: Pick<EnvironmentThreadShell, "id" | "title">): ThreadGroup {
-  return {
-    id: `task-${manager.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`.slice(0, 64),
-    name: manager.title.slice(0, 80).trim() || "Task",
-  };
+export function taskGroup(
+  manager: Pick<EnvironmentThreadShell, "id" | "title" | "group">,
+): ThreadGroup {
+  return (
+    manager.group ?? {
+      id: ungroupedTaskGroupId(manager.id),
+      name: manager.title.slice(0, 80).trim() || "Task",
+    }
+  );
 }
 
 /** A manager thread with a spec, and the sessions connected to it. */
@@ -188,8 +196,15 @@ export function deriveTasks(
       const spec = specs.get(key) ?? null;
       if (workers.length === 0 && spec === null) continue;
       const forks = collectForks(manager.id);
-      const members = (membersByGroup.get(taskGroup(manager).id) ?? []).filter(
-        (member) => member.id !== manager.id,
+      // Sessions added before the manager had a group stay in the group named after it. Another
+      // task in the manager's group keeps its own place.
+      const groupIds = new Set([taskGroup(manager).id, ungroupedTaskGroupId(manager.id)]);
+      const members = [...groupIds].flatMap((groupId) =>
+        (membersByGroup.get(groupId) ?? []).filter(
+          (member) =>
+            member.id !== manager.id &&
+            !specs.has(threadKey({ environmentId: member.environmentId, threadId: member.id })),
+        ),
       );
       const sessions = [...members, ...forks, ...workers.map(({ shell }) => shell)];
       tasks.push({

@@ -147,6 +147,7 @@ function sidebarOutlines(
   activeKey: string | null,
   settledThreads: readonly Thread[],
   loadedThreads: readonly Thread[],
+  taskKeys: ReadonlySet<string>,
 ) {
   const result = new Map<string, Outline>();
   const settledGroups = threadGroups(settledThreads);
@@ -159,6 +160,8 @@ function sidebarOutlines(
   for (const [section, threads] of sections) {
     for (const [groupId, members] of threadGroups(threads)) {
       const keys = members.map((t) => scopedThreadKey(scopeThreadRef(t.environmentId, t.id)));
+      // A task alone in its group already heads the block that holds the other members.
+      if (keys.length === 1 && taskKeys.has(keys[0]!)) continue;
       const id = `group:${section}:${groupId}`;
       const group = members[0]!.group!;
       const icon = groupIcons.get(groupId);
@@ -201,6 +204,8 @@ export function useSidebarOutlines(input: {
   readonly settledThreads: readonly Thread[];
   /** Every loaded thread, so a heading finds its group's icon in a closed section. */
   readonly loadedThreads: readonly Thread[];
+  /** Thread keys of the tasks, whose sessions draw under them. */
+  readonly taskKeys: ReadonlySet<string>;
 }) {
   const { routeKey, threadKeys } = input;
   const [stored, setStored] = useLocalStorage(
@@ -223,6 +228,7 @@ export function useSidebarOutlines(input: {
     routeKey,
     input.settledThreads,
     input.loadedThreads,
+    input.taskKeys,
   );
   return {
     /** By thread key. */

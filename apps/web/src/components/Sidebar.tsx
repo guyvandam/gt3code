@@ -1254,11 +1254,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId));
   // A thread with a spec file is a task; its sessions draw under it, not in the list.
   const sidebarTaskByKey = new Map<string, Task>();
+  const taskKeys = new Set<string>();
   const taskSessionKeys = new Set<string>();
   const allTasks = useAllTasks();
   for (const task of allTasks) {
     if (task.spec === null) continue;
     sidebarTaskByKey.set(threadShellKey(task.manager), task);
+    taskKeys.add(threadShellKey(task.manager));
     for (const session of sidebarSessions(task)) taskSessionKeys.add(threadShellKey(session));
   }
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
@@ -1551,6 +1553,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       threadKeys: allOrderedThreadKeys,
       settledThreads,
       loadedThreads: threads,
+      taskKeys,
     });
   const pinnedByGroup = pinnedThreadsByGroup(threads);
   const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
