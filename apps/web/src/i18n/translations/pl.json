@@ -12766,6 +12766,7 @@
   "0eb20c05c6f7254f": "Osiągnięto limit załączników.",
   "ee0fa654072fd5eb": "Wersja robocza odrzuciła ten załącznik (duplikat lub osiągnięto limit załączników).",
   "9b9e4718603d7ee4": "Zmień model odpowiedzi dla tego wątku",
+  "e2cc0d58ae1b60a7": "Uruchom sesję roboczą, którą zarządza ten wątek",
   "7622fc5f36567f48": "Zadaj pytanie poboczne w nowym czacie bocznym",
   "fc03ea4f0b8998b7": "To samo co /side",
   "cdba0f49a3696806": "Rozpocznij nową sesję; wcześniejsze wiadomości pozostają widoczne",
@@ -23486,8 +23487,6 @@
   "3cef7762c22f5fb1": "Ukryj do zmiany stanu dostawcy",
   "4a6ce4b40affd14d": "No sessions yet",
   "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
-  "dd46b84dfd8849bd": "Cofnij dokończenie",
-  "8e800a9dfe7f9487": "Dokończ",
   "079c938b15263152": [
     [
       "count",
@@ -23580,6 +23579,8 @@
   "4b53176b7af3d87a": "Uśpij wątek",
   "9f20632581a1de90": "Przypnij",
   "fcd14f3717170dae": "Odepnij",
+  "8e800a9dfe7f9487": "Dokończ",
+  "dd46b84dfd8849bd": "Cofnij dokończenie",
   "5c3e33c17a1c7cf2": "Obudź",
   "f8fec76a8dea38d4": "Niewysłany szkic",
   "b0b811c800c8af57": "Odepnij wątek",

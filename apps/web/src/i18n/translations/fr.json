@@ -11815,6 +11815,7 @@
   "0eb20c05c6f7254f": "La limite de pièces jointes est atteinte.",
   "ee0fa654072fd5eb": "Le brouillon a refusé cette pièce jointe (doublon ou limite de pièces jointes atteinte).",
   "9b9e4718603d7ee4": "Changer le modèle de réponse de ce fil",
+  "e2cc0d58ae1b60a7": "Démarrer une session de travail gérée par ce fil",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
   "cdba0f49a3696806": "Démarrer une nouvelle session ; les messages précédents restent visibles",
@@ -22031,8 +22032,6 @@
   "3cef7762c22f5fb1": "Ignorer jusqu’au prochain changement de statut du fournisseur",
   "4a6ce4b40affd14d": "No sessions yet",
   "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
-  "dd46b84dfd8849bd": "Rouvrir",
-  "8e800a9dfe7f9487": "Clore",
   "079c938b15263152": [
     [
       "count",
@@ -22119,6 +22118,8 @@
   "4b53176b7af3d87a": "Reporter le fil",
   "9f20632581a1de90": "Épingler",
   "fcd14f3717170dae": "Désépingler",
+  "8e800a9dfe7f9487": "Clore",
+  "dd46b84dfd8849bd": "Rouvrir",
   "5c3e33c17a1c7cf2": "Réveiller",
   "f8fec76a8dea38d4": "Brouillon non envoyé",
   "b0b811c800c8af57": "Désépingler le fil",

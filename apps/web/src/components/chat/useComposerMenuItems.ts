@@ -275,6 +275,13 @@ export function useComposerMenuItems({
           label: "/model",
           description: gt`Switch response model for this thread`,
         },
+        {
+          id: "slash:ns",
+          type: "slash-command",
+          command: "ns",
+          label: "/ns",
+          description: gt`Start a worker session that this thread manages`,
+        },
         ...(sideChatAvailable
           ? ([
               {
@@ -344,10 +351,12 @@ export function useComposerMenuItems({
           (skill.scope ? gt`${{ scope: skill.scope }} skill` : ""),
       }));
       // T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live.
+      // A provider's own `/ns` never runs: the composer expands the command before it sends.
       const visibleProviderSlashCommandItems = providerSlashCommandItems.filter(
         (item) =>
           (item.command.name !== "compact" || compactSlashCommandAvailable) &&
-          (item.command.name !== "clear" || !freshSessionAvailable),
+          (item.command.name !== "clear" || !freshSessionAvailable) &&
+          item.command.name !== "ns",
       );
       const slashCommandItems = slashCommandItemsForPromptPosition(
         [...builtInSlashCommandItems, ...visibleProviderSlashCommandItems, ...skillItems],

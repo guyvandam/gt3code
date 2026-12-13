@@ -11695,6 +11695,7 @@
   "0eb20c05c6f7254f": "Gränsen för bilagor har nåtts.",
   "ee0fa654072fd5eb": "Utkastet avvisade den här bilagan (dubblett eller gränsen för bilagor nådd).",
   "9b9e4718603d7ee4": "Byt svarsmodell för den här tråden",
+  "e2cc0d58ae1b60a7": "Starta en arbetssession som den här tråden hanterar",
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
   "cdba0f49a3696806": "Starta en ny session; tidigare meddelanden förblir synliga",
@@ -21803,8 +21804,6 @@
   "3cef7762c22f5fb1": "Stäng tills leverantörsstatusen ändras",
   "4a6ce4b40affd14d": "No sessions yet",
   "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
-  "dd46b84dfd8849bd": "Markera som ej klar",
-  "8e800a9dfe7f9487": "Markera som klar",
   "079c938b15263152": [
     [
       "count",
@@ -21891,6 +21890,8 @@
   "4b53176b7af3d87a": "Snooza tråd",
   "9f20632581a1de90": "Fäst",
   "fcd14f3717170dae": "Lossa",
+  "8e800a9dfe7f9487": "Markera som klar",
+  "dd46b84dfd8849bd": "Markera som ej klar",
   "5c3e33c17a1c7cf2": "Väck",
   "f8fec76a8dea38d4": "Ej skickat utkast",
   "b0b811c800c8af57": "Lossa tråd",

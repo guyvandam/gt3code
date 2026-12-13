@@ -101,12 +101,15 @@ function sidebarOutlines(
   toggled: ReadonlySet<string>,
   activeKey: string | null,
   settledThreads: readonly Thread[],
+  taskKeys: ReadonlySet<string>,
 ) {
   const result = new Map<string, Outline>();
   const settledGroups = threadGroups(settledThreads);
   for (const [section, threads] of sections) {
     for (const [groupId, members] of threadGroups(threads)) {
       const keys = members.map((t) => scopedThreadKey(scopeThreadRef(t.environmentId, t.id)));
+      // A task alone in its group already heads the block that holds the other members.
+      if (keys.length === 1 && taskKeys.has(keys[0]!)) continue;
       const id = `group:${section}:${groupId}`;
       const outline = {
         id,
@@ -145,6 +148,8 @@ export function useSidebarOutlines(input: {
   readonly threadKeys: readonly string[];
   /** Every loaded settled thread, to tell a group the Settled page shows in part. */
   readonly settledThreads: readonly Thread[];
+  /** Thread keys of the tasks, whose sessions draw under them. */
+  readonly taskKeys: ReadonlySet<string>;
 }) {
   const { routeKey, threadKeys } = input;
   const [stored, setStored] = useLocalStorage(
@@ -161,7 +166,13 @@ export function useSidebarOutlines(input: {
         : [...ids, key].slice(-MAX_COLLAPSED_GROUPS),
     );
   };
-  const outlines = sidebarOutlines(input.sections, new Set(stored), routeKey, input.settledThreads);
+  const outlines = sidebarOutlines(
+    input.sections,
+    new Set(stored),
+    routeKey,
+    input.settledThreads,
+    input.taskKeys,
+  );
   return {
     /** By thread key. */
     outlines,
