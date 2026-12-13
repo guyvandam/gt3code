@@ -71,6 +71,26 @@ describe("deriveTasks", () => {
     expect(tasks[0]!.updatedAt).toBe("2026-01-02T00:00:00.000Z");
   });
 
+  it("lists the threads an agent started in the manager's own group, but not another task", () => {
+    const group = { id: "server-made", name: "task" };
+    const inGroup = (id: string, threadGroup = group) =>
+      ({
+        ...rootThread(id, "2026-01-01T00:00:00.000Z"),
+        group: threadGroup,
+      }) as EnvironmentThreadShell;
+    const tasks = deriveTasks(
+      [
+        inGroup("task"),
+        inGroup("agent-started"),
+        inGroup("added-earlier", taskGroup(rootThread("task", ""))),
+        inGroup("other-task"),
+      ],
+      specsFor(".t3/specs/task.md", ".t3/specs/other-task.md"),
+    );
+    const members = tasks.find((task) => task.manager.id === "task")!.members;
+    expect(members.map((shell) => shell.id)).toEqual(["agent-started", "added-earlier"]);
+  });
+
   it("connects forks, and forks of forks, to the task", () => {
     const forkOf = (id: string, sourceId: string) => ({
       ...rootThread(id, "2026-01-01T00:00:00.000Z"),

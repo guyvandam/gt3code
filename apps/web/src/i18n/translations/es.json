@@ -11743,6 +11743,7 @@
   "0eb20c05c6f7254f": "Se alcanzó el límite de adjuntos.",
   "ee0fa654072fd5eb": "El borrador rechazó este adjunto (duplicado o límite de adjuntos alcanzado).",
   "9b9e4718603d7ee4": "Cambiar el modelo de respuesta de este hilo",
+  "e2cc0d58ae1b60a7": "Iniciar una sesión de trabajo que gestiona este hilo",
   "7622fc5f36567f48": "Hacer una pregunta aparte en un chat lateral nuevo",
   "fc03ea4f0b8998b7": "Igual que /side",
   "cdba0f49a3696806": "Iniciar una sesión nueva; los mensajes anteriores siguen visibles",
@@ -21915,8 +21916,6 @@
   "3cef7762c22f5fb1": "Descartar hasta que cambie el estado del proveedor",
   "4a6ce4b40affd14d": "No sessions yet",
   "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
-  "dd46b84dfd8849bd": "Quitar de resueltos",
-  "8e800a9dfe7f9487": "Resolver",
   "079c938b15263152": [
     [
       "count",
@@ -22003,6 +22002,8 @@
   "4b53176b7af3d87a": "Posponer hilo",
   "9f20632581a1de90": "Fijar",
   "fcd14f3717170dae": "Desfijar",
+  "8e800a9dfe7f9487": "Resolver",
+  "dd46b84dfd8849bd": "Quitar de resueltos",
   "5c3e33c17a1c7cf2": "Reactivar",
   "f8fec76a8dea38d4": "Borrador sin enviar",
   "b0b811c800c8af57": "Desfijar hilo",

@@ -11771,6 +11771,7 @@
   "0eb20c05c6f7254f": "O limite de anexos foi atingido.",
   "ee0fa654072fd5eb": "O rascunho rejeitou este anexo (duplicado ou limite de anexos atingido).",
   "9b9e4718603d7ee4": "Trocar o modelo de resposta desta thread",
+  "e2cc0d58ae1b60a7": "Iniciar uma sessão de trabalho gerenciada por esta thread",
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "fc03ea4f0b8998b7": "Igual a /side",
   "cdba0f49a3696806": "Iniciar uma nova sessão; as mensagens anteriores continuam visíveis",
@@ -21935,8 +21936,6 @@
   "3cef7762c22f5fb1": "Dispensar até o status do provedor mudar",
   "4a6ce4b40affd14d": "No sessions yet",
   "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
-  "dd46b84dfd8849bd": "Reabrir",
-  "8e800a9dfe7f9487": "Concluir",
   "079c938b15263152": [
     [
       "count",
@@ -22023,6 +22022,8 @@
   "4b53176b7af3d87a": "Adiar thread",
   "9f20632581a1de90": "Fixar",
   "fcd14f3717170dae": "Desafixar",
+  "8e800a9dfe7f9487": "Concluir",
+  "dd46b84dfd8849bd": "Reabrir",
   "5c3e33c17a1c7cf2": "Despertar",
   "f8fec76a8dea38d4": "Rascunho não enviado",
   "b0b811c800c8af57": "Desafixar thread",

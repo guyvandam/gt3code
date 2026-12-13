@@ -11565,6 +11565,7 @@
   "0eb20c05c6f7254f": "The attachment limit has been reached.",
   "ee0fa654072fd5eb": "The draft rejected this attachment (duplicate or attachment limit reached).",
   "9b9e4718603d7ee4": "Switch response model for this thread",
+  "e2cc0d58ae1b60a7": "Start a worker session that this thread manages",
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "fc03ea4f0b8998b7": "Same as /side",
   "cdba0f49a3696806": "Start a fresh session; earlier messages stay visible",
@@ -21653,8 +21654,6 @@
   "3cef7762c22f5fb1": "Dismiss until provider status changes",
   "4a6ce4b40affd14d": "No sessions yet",
   "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
-  "dd46b84dfd8849bd": "Un-settle",
-  "8e800a9dfe7f9487": "Settle",
   "079c938b15263152": [
     [
       "count",
@@ -21741,6 +21740,8 @@
   "4b53176b7af3d87a": "Snooze thread",
   "9f20632581a1de90": "Pin",
   "fcd14f3717170dae": "Unpin",
+  "8e800a9dfe7f9487": "Settle",
+  "dd46b84dfd8849bd": "Un-settle",
   "5c3e33c17a1c7cf2": "Wake",
   "f8fec76a8dea38d4": "Unsent draft",
   "b0b811c800c8af57": "Unpin thread",
