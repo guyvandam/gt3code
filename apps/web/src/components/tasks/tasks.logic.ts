@@ -9,6 +9,8 @@ import {
   type EnvironmentId,
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadShell,
+  taskDraftGroupId,
+  type TaskBoardSummary,
   ThreadId,
   type ThreadGroup,
 } from "@t3tools/contracts";
@@ -106,10 +108,6 @@ export function parseTaskSpecPath(path: string): ThreadId | null {
   return match === null ? null : ThreadId.make(match[1]!);
 }
 
-/** Group ids allow only letters, digits, `_` and `-`. */
-const ungroupedTaskGroupId = (managerId: ThreadId) =>
-  `task-${managerId.replace(/[^a-zA-Z0-9_-]/g, "-")}`.slice(0, 64);
-
 /**
  * The thread group a task's added sessions join: the manager's own, or one named after it. The
  * server puts an ungrouped manager in a new group when its agent starts a thread.
@@ -119,17 +117,18 @@ export function taskGroup(
 ): ThreadGroup {
   return (
     manager.group ?? {
-      id: ungroupedTaskGroupId(manager.id),
+      id: taskDraftGroupId(manager.id),
       name: manager.title.slice(0, 80).trim() || "Task",
     }
   );
 }
 
-/** A manager thread with a spec, and the sessions connected to it. */
+/** A manager thread and the sessions connected to it. */
 export interface Task {
   readonly key: string;
   readonly manager: EnvironmentThreadShell;
   readonly spec: TaskSpec | null;
+  readonly progress?: TaskBoardSummary;
   /** Sessions added to the task: threads in the task's group. */
   readonly members: ReadonlyArray<EnvironmentThreadShell>;
   /** Threads forked from the manager, and forks of those forks. */
@@ -140,12 +139,13 @@ export interface Task {
 }
 
 /**
- * Every listed root thread with a spec file or a worker, the most recently updated first.
+ * Every listed root thread with a board, spec file, or worker, the most recently updated first.
  * `specs` is keyed by `threadKey`.
  */
 export function deriveTasks(
   shells: ReadonlyArray<EnvironmentThreadShell>,
   specs: ReadonlyMap<string, TaskSpec>,
+  boards: ReadonlyMap<string, TaskBoardSummary> = new Map(),
 ): Task[] {
   const shellsByEnvironment = new Map<EnvironmentId, EnvironmentThreadShell[]>();
   for (const shell of shells) {
@@ -194,16 +194,18 @@ export function deriveTasks(
       }));
       const key = threadKey({ environmentId: manager.environmentId, threadId: manager.id });
       const spec = specs.get(key) ?? null;
-      if (workers.length === 0 && spec === null) continue;
+      const progress = boards.get(key);
+      if (workers.length === 0 && spec === null && !progress) continue;
       const forks = collectForks(manager.id);
       // Sessions added before the manager had a group stay in the group named after it. Another
       // task in the manager's group keeps its own place.
-      const groupIds = new Set([taskGroup(manager).id, ungroupedTaskGroupId(manager.id)]);
+      const groupIds = new Set([taskGroup(manager).id, taskDraftGroupId(manager.id)]);
       const members = [...groupIds].flatMap((groupId) =>
         (membersByGroup.get(groupId) ?? []).filter(
           (member) =>
             member.id !== manager.id &&
-            !specs.has(threadKey({ environmentId: member.environmentId, threadId: member.id })),
+            !specs.has(threadKey({ environmentId: member.environmentId, threadId: member.id })) &&
+            !boards.has(threadKey({ environmentId: member.environmentId, threadId: member.id })),
         ),
       );
       const sessions = [...members, ...forks, ...workers.map(({ shell }) => shell)];
@@ -211,13 +213,19 @@ export function deriveTasks(
         key,
         manager,
         spec,
+        ...(progress ? { progress } : {}),
         members,
         forks,
         workers,
-        active: isThreadBusy(manager) || sessions.some(isThreadBusy),
+        active:
+          (progress !== undefined && progress.total > progress.done) ||
+          isThreadBusy(manager) ||
+          sessions.some(isThreadBusy),
         updatedAt: sessions.reduce(
           (latest, shell) => (shell.updatedAt > latest ? shell.updatedAt : latest),
-          manager.updatedAt,
+          progress && progress.updatedAt > manager.updatedAt
+            ? progress.updatedAt
+            : manager.updatedAt,
         ),
       });
     }

@@ -56,6 +56,29 @@ describe("task spec paths", () => {
 });
 
 describe("deriveTasks", () => {
+  it("shows a manager's first step without a spec or worker and keeps its task separate", () => {
+    const manager = rootThread("manager", "2026-01-01T00:00:00.000Z");
+    const other = { ...rootThread("second", manager.updatedAt), group: taskGroup(manager) };
+    const progress = {
+      threadId: other.id,
+      updatedAt: "2026-01-02T00:00:00.000Z",
+      total: 1,
+      done: 0,
+      inProgress: 0,
+      waitingFor: 1,
+      needsInput: 0,
+    };
+    const key = threadKey({ environmentId, threadId: other.id });
+    const tasks = deriveTasks(
+      [manager, other],
+      specsFor(taskSpecPath(manager.id)),
+      new Map([[key, progress]]),
+    );
+    expect(tasks.map((task) => task.manager.id)).toEqual(["second", "manager"]);
+    expect(tasks[0]).toMatchObject({ active: true, progress, spec: null });
+    expect(tasks[1]?.members).toEqual([]);
+  });
+
   it("groups the threads in the task's thread group and keeps threads without a spec out", () => {
     const manager = rootThread("task", "2026-01-01T00:00:00.000Z");
     const member = {

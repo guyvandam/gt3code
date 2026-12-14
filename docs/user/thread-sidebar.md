@@ -1,6 +1,14 @@
 # Working with threads
 
-Use a separate thread for each task. Choose **New worktree** when a task needs its own Git branch and working directory; threads sharing a checkout share its branch, so T3 Code blocks branch switches while one is running.
+Choose **New worktree** when a task needs its own Git branch and working directory; threads sharing a checkout share its branch, so T3 Code blocks branch switches while one is running.
+
+## Track a task across sessions
+
+On web and desktop, open **Tasks** and select **New task**. The first thread is the manager. Put shared requirements in **Spec**. You or the manager can add steps, assign sessions, and record progress. You can also ask a manager to track steps in an existing thread. Its first board update makes the task visible in the sidebar.
+
+Open a step to read its update. **Needs input** means you have a question or approval to review. **Waiting for** names a dependency, such as confirmation from a supplier. A session can finish before the step is done. Use **Mark done** or **Reopen step** to change the step. **Notes** shows comments and notes for the task and its steps.
+
+To add a separate session, turn on **Settings → Labs → Thread groups**. In a new chat, select **No task**, choose the task, and select **Assign this session**. Send a message to start the session. In **Sessions**, choose its step. A session can work on one step at a time in a task. Assigning it to another step moves it. Select **No step** to remove the assignment.
 
 ## Filter the thread list
 

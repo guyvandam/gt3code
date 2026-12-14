@@ -164,6 +164,16 @@ export function summarizeT3ToolCalls(
   });
   let label: string;
   switch (action) {
+    case "task-board-read":
+      label = done
+        ? resolve(msg("Read task progress"))
+        : resolve(msg("Tried to read task progress"));
+      break;
+    case "task-board-update":
+      label = done
+        ? resolve(msg("Updated task progress"))
+        : resolve(msg("Tried to update task progress"));
+      break;
     case "delegate": {
       const count = countEntities(entityIds("taskId"));
       label = done

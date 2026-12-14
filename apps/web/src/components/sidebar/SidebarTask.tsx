@@ -14,16 +14,21 @@ export const sidebarSessions = (task: Task): EnvironmentThreadShell[] =>
 export function TaskProgressRing(props: { readonly task: Task }) {
   const gt = useGT();
   const sessions = sidebarSessions(props.task);
-  const total = sessions.length;
-  const done = sessions.filter((shell) => !isThreadBusy(shell)).length;
+  const progress = props.task.progress;
+  const total = progress?.total || sessions.length;
+  const done = progress?.total
+    ? progress.done
+    : sessions.filter((shell) => !isThreadBusy(shell)).length;
   const circumference = 2 * Math.PI * 5;
   return (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0 items-center text-primary" />}
       label={
-        total === 0
-          ? gt({ context: "sidebar task progress" })`No sessions yet`
-          : gt({ context: "sidebar task progress" })`${{ done }} of ${{ total }} sessions done`
+        progress?.total
+          ? gt`${{ done }} of ${{ total }} done`
+          : total === 0
+            ? gt({ context: "sidebar task progress" })`No sessions yet`
+            : gt({ context: "sidebar task progress" })`${{ done }} of ${{ total }} sessions done`
       }
     >
       <svg aria-hidden viewBox="0 0 14 14" className="size-3.5 -rotate-90">
