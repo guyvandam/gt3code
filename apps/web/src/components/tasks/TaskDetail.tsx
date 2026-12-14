@@ -337,7 +337,10 @@ function TaskDetailBody(props: TaskDetailProps) {
   const sessions = [...new Map(allSessions.map((session) => [session.threadId, session])).values()];
   const [tab, setTab] = useState("steps");
   const [adding, setAdding] = useState(false);
-  const { board, saving, error, canEdit, mutate } = useTaskBoard(managerRef);
+  const { board, saving, error, canEdit, mutate } = useTaskBoard(
+    managerRef,
+    project?.workspaceRoot,
+  );
   const controls = board && { board, canEdit, saving, mutate };
   const steps = board?.steps ?? [];
   const done = steps.filter((step) => step.status === "done").length;

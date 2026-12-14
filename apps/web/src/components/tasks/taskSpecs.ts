@@ -9,6 +9,7 @@ import type {
 } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
+import { boardSupport, boardFile, boardManager, summarizeBoardFile } from "./taskBoardFile";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentProjects, projectEnvironment } from "../../state/projects";
@@ -39,7 +40,9 @@ interface TaskSpecs {
 /** One project's spec files. */
 const projectSpecsAtom = Atom.family((key: string) => {
   const [environmentId, cwd] = JSON.parse(key) as [EnvironmentId, string];
-  return Atom.make((get): TaskSpecs => {
+  return Atom.make((get) => {
+    const boards = new Map<string, TaskBoardSummary>();
+    const files = get(boardSupport(environmentId)) === false;
     const specs = new Map<string, TaskSpec>();
     let loading = false;
     // A project without `.t3/specs` answers with an error: it has no specs.
@@ -48,11 +51,17 @@ const projectSpecsAtom = Atom.family((key: string) => {
       return AsyncResult.getOrElse(result, () => null)?.entries ?? [];
     };
     for (const entry of entriesOf(get(listing(environmentId, cwd, TASK_SPEC_ROOT)))) {
+      const manager = files && entry.kind === "file" ? boardManager(entry.path) : null;
+      if (manager) {
+        const file = AsyncResult.getOrElse(get(boardFile(environmentId, cwd, manager)), () => null);
+        const summary = file && summarizeBoardFile(manager, file);
+        if (summary) boards.set(threadKey({ environmentId, threadId: manager }), summary);
+      }
       const threadId = entry.kind === "file" ? parseTaskSpecPath(entry.path) : null;
       if (threadId !== null)
         specs.set(threadKey({ environmentId, threadId }), { path: entry.path });
     }
-    return { specs, loading };
+    return { specs, loading, boards };
   }).pipe(Atom.withLabel(`task-specs:${key}`));
 });
 
@@ -66,7 +75,7 @@ const allSpecsAtom = Atom.make((get) => {
   let loading = false;
   for (const project of get(environmentProjects.projectsAtom)) {
     if (project.archivedAt != null) continue;
-    if (!environments.has(project.environmentId)) {
+    if (!environments.has(project.environmentId) && get(boardSupport(project.environmentId))) {
       const environmentId = project.environmentId;
       environments.add(environmentId);
       const result = get(serverEnvironment.taskBoardsLive({ environmentId, input: {} }));
@@ -79,6 +88,7 @@ const allSpecsAtom = Atom.make((get) => {
       projectSpecsAtom(projectKey(project.environmentId, project.workspaceRoot)),
     );
     loading ||= projectSpecs.loading;
+    for (const [thread, board] of projectSpecs.boards) boards.set(thread, board);
     for (const [thread, spec] of projectSpecs.specs) specs.set(thread, spec);
   }
   return { specs, loading, boards };
