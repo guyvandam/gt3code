@@ -302,7 +302,7 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 import { sidebarSessions } from "./sidebar/SidebarTask";
-import type { Task } from "./tasks/tasks.logic";
+import { askingThread, taskAskedAt, type Task } from "./tasks/tasks.logic";
 import { useAllTasks } from "./tasks/taskSpecs";
 import {
   draftTerminalLabel,
@@ -1267,7 +1267,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const listedThreads = threads.flatMap((thread) => {
     const key = threadShellKey(thread);
     if (taskSessionKeys.has(key)) return [];
-    return [promotingDraftThreadKeys.includes(key) ? asLaunchingThread(thread) : thread];
+    if (promotingDraftThreadKeys.includes(key)) return [asLaunchingThread(thread)];
+    const task = sidebarTaskByKey.get(key);
+    return [task === undefined ? thread : askingThread(thread, taskAskedAt(task))];
   });
   const routeRowThreadKey =
     routeThreadRef === null

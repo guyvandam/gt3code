@@ -235,6 +235,55 @@ export function deriveTasks(
 
 export type TaskSessionKind = "session" | "fork" | "worker";
 
+/**
+ * When a task's steps last asked for the user, or null. A message the user sent after that answers
+ * it: the agent has the answer before it updates the step.
+ */
+export function stepsAskedAt(
+  manager: Pick<EnvironmentThreadShell, "latestUserAuthoredMessageAt" | "latestUserMessageAt">,
+  steps: TaskBoardSummary | undefined,
+): string | null {
+  if (!steps?.needsInput) return null;
+  const answeredAt = manager.latestUserAuthoredMessageAt ?? manager.latestUserMessageAt;
+  return answeredAt != null && answeredAt > steps.updatedAt ? null : steps.updatedAt;
+}
+
+/**
+ * When a task last asked for the user, through its steps or a session listed under it, or null.
+ * Those sessions have no row of their own, so the task's row must come up for them. Workers are
+ * left out: the manager's shell already carries their requests.
+ */
+export function taskAskedAt(task: Task): string | null {
+  return [...task.members, ...task.forks].reduce(
+    (latest, shell) => {
+      const asks =
+        shell.hasPendingApprovals ||
+        shell.hasPendingUserInput ||
+        (shell.pendingSubagentRequest ?? null) !== null;
+      if (!asks || shell.settledOverride === "settled") return latest;
+      const askedAt = shell.pendingUserInputAt ?? shell.updatedAt;
+      // Snoozed after it asked: "ask me later".
+      if (shell.snoozedAt != null && askedAt <= shell.snoozedAt) return latest;
+      return latest === null || askedAt > latest ? askedAt : latest;
+    },
+    stepsAskedAt(task.manager, task.progress),
+  );
+}
+
+/** The shell as one that waits on the user since `askedAt`, so lists and notifications raise it. */
+export function askingThread(
+  shell: EnvironmentThreadShell,
+  askedAt: string | null,
+): EnvironmentThreadShell {
+  if (askedAt === null) return shell;
+  const ownAskedAt = shell.pendingUserInputAt ?? null;
+  return {
+    ...shell,
+    hasPendingUserInput: true,
+    pendingUserInputAt: ownAskedAt !== null && ownAskedAt > askedAt ? ownAskedAt : askedAt,
+  };
+}
+
 /** A finished worker the server no longer sends a shell for; the manager's record describes it. */
 export type FinishedWorker = Pick<
   OrchestrationV2Subagent,

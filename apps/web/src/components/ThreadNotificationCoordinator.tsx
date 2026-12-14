@@ -9,7 +9,12 @@ import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-al
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  OrchestrationV2ThreadShell,
+  TaskBoardSummary,
+  ThreadId,
+} from "@t3tools/contracts";
 import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
@@ -45,6 +50,8 @@ import {
   type ThreadNotificationKind,
   type ThreadNotificationObservation,
 } from "./ThreadNotificationCoordinator.logic";
+import { taskBoardsAtom } from "./tasks/taskSpecs";
+import { askingThread, stepsAskedAt } from "./tasks/tasks.logic";
 import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
@@ -59,6 +66,7 @@ import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 interface NotificationState extends ThreadNotificationObservation {
   readonly raw: OrchestrationV2ThreadShell;
   readonly subagentRequest: PendingSubagentRequest | null;
+  readonly board: TaskBoardSummary | undefined;
   readonly thread: EnvironmentThreadShell;
   readonly status: ThreadListStatus;
 }
@@ -90,6 +98,7 @@ export function startThreadNotifications(
     }
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
+  const startedAt = new Date().toISOString();
   let notificationSequence = 0;
   let scopedProjectKeys: ReadonlySet<string> | null = null;
   const inProjectScope = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) =>
@@ -312,6 +321,7 @@ export function startThreadNotifications(
       environmentThreadShells.pendingSubagentRequestsAtom(environmentId),
     );
     const delegatedUnderParent = registry.get(environmentThreadShells.delegatedUnderParentAtom);
+    const boards = registry.get(taskBoardsAtom);
     const changed: Array<[NotificationState | undefined, NotificationState]> = [];
     for (const rawThread of threads) {
       if (
@@ -325,15 +335,21 @@ export function startThreadNotifications(
       }
       const prior = previous.get(rawThread.id);
       const subagentRequest = subagentRequests.get(rawThread.id) ?? null;
+      const board = boards.get(threadKey({ environmentId, threadId: rawThread.id }));
       if (
         !entry.reconnecting &&
         prior?.raw === rawThread &&
-        prior.subagentRequest === subagentRequest
+        prior.subagentRequest === subagentRequest &&
+        prior.board === board
       ) {
         next.set(rawThread.id, prior);
         continue;
       }
-      const thread = presentThreadShell(environmentId, rawThread, subagentRequest);
+      const shell = presentThreadShell(environmentId, rawThread, subagentRequest);
+      const askedAt = stepsAskedAt(shell, board);
+      // Boards load after the first sighting, so an ask from before this start is not news.
+      const stepsAsk = askedAt !== null && askedAt > startedAt ? askedAt : null;
+      const thread = askingThread(shell, stepsAsk);
       let status = resolveThreadListStatus(thread);
       if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
       const needsAttention =
@@ -350,7 +366,10 @@ export function startThreadNotifications(
         ? null
         : requestId !== null
           ? `${status}:${requestId}`
-          : `${thread.latestRun?.runId ?? ""}:${status}`;
+          : stepsAsk !== null && status === "input"
+            ? // Worker reports start new runs while the same ask stays open.
+              `${status}:${stepsAsk}`
+            : `${thread.latestRun?.runId ?? ""}:${status}`;
       const completed = status === "ready" && thread.latestRun?.status === "completed";
       const settled = completed && !monitorHoldsWakeCompletion(rawThread);
       const parsedCompletedAt = Date.parse(thread.latestRun?.completedAt ?? "");
@@ -358,6 +377,7 @@ export function startThreadNotifications(
       const state = {
         raw: rawThread,
         subagentRequest,
+        board,
         thread,
         status,
         attention,
@@ -437,10 +457,12 @@ export function startThreadNotifications(
       environmentThreadShells.delegatedUnderParentAtom,
       reobserve,
     );
+    const unsubscribeBoards = registry.subscribe(taskBoardsAtom, reobserve);
     entry.unsubscribe = () => {
       unsubscribeShell();
       unsubscribeRequests();
       unsubscribeDelegated();
+      unsubscribeBoards();
       entry.gate.clear();
     };
     return entry;

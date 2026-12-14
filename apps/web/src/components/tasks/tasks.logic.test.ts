@@ -1,5 +1,7 @@
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
+import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -11,6 +13,8 @@ import {
   taskSpecPath,
   type FinishedWorker,
   type TaskSpec,
+  askingThread,
+  taskAskedAt,
 } from "./tasks.logic";
 
 const environmentId = "env-1" as EnvironmentId;
@@ -30,6 +34,7 @@ function rootThread(id: string, updatedAt: string): EnvironmentThreadShell {
     source: { lineage, creationSource: "web" },
     updatedAt,
     runtime: null,
+    latestRun: null,
     hasPendingApprovals: false,
     hasPendingUserInput: false,
     pendingSubagentRequest: null,
@@ -155,5 +160,51 @@ describe("deriveTasks", () => {
     expect(sessions.map((session) => [session.threadId, session.workerStatus])).toEqual([
       ["done", "completed"],
     ]);
+  });
+});
+
+describe("a task that asks for the user", () => {
+  const at = (hour: number) => `2026-01-01T0${hour}:00:00.000Z`;
+  const runtime = { status: "idle" };
+  const asking = (
+    managerFields: Partial<EnvironmentThreadShell>,
+    needsInput: number,
+    memberFields?: Partial<EnvironmentThreadShell>,
+  ) => {
+    const manager = { ...rootThread("task", at(1)), runtime, ...managerFields };
+    const member = { ...rootThread("member", at(1)), group: taskGroup(manager), ...memberFields };
+    const steps = {
+      threadId: manager.id,
+      updatedAt: at(3),
+      total: 2,
+      done: 0,
+      inProgress: 1,
+      waitingFor: 0,
+      needsInput,
+    };
+    const shells = (memberFields ? [manager, member] : [manager]) as EnvironmentThreadShell[];
+    const boards = new Map([[threadKey({ environmentId, threadId: manager.id }), steps]]);
+    const task = deriveTasks(shells, new Map(), boards)[0]!;
+    return askingThread(task.manager, taskAskedAt(task));
+  };
+
+  it("leaves Working while its workers run, until the user answers", () => {
+    expect(isThreadWorking(asking({}, 0))).toBe(true);
+    expect(isThreadWorking(asking({}, 1))).toBe(false);
+    expect(isThreadWorking(asking({ latestUserMessageAt: at(2) }, 1))).toBe(false);
+    expect(isThreadWorking(asking({ latestUserMessageAt: at(4) }, 1))).toBe(true);
+  });
+
+  it("comes up for a session listed under it", () => {
+    const question = { hasPendingUserInput: true, pendingUserInputAt: at(2) };
+    expect(isThreadWorking(asking({}, 0, question))).toBe(false);
+    expect(isThreadWorking(asking({}, 0, { ...question, snoozedAt: at(3) }))).toBe(true);
+  });
+
+  it("wakes from a snooze only for a newer ask", () => {
+    const snoozed = (snoozedAt: string) =>
+      effectiveSnoozed(asking({ snoozedAt, snoozedUntil: at(9) }, 1), { now: at(5) });
+    expect(snoozed(at(2))).toBe(false);
+    expect(snoozed(at(4))).toBe(true);
   });
 });
