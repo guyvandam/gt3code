@@ -139,6 +139,9 @@ const allSpecsAtom = Atom.make((get) => {
   return { specs, loading, boards };
 }).pipe(Atom.withLabel("task-specs:all"));
 
+/** Progress of every task with steps, keyed by `threadKey`. */
+export const taskBoardsAtom = Atom.make((get) => get(allSpecsAtom).boards);
+
 const EMPTY_SPECS_ATOM = Atom.make<TaskSpecs>({ specs: new Map(), loading: false });
 
 /** Spec files of every unarchived project. */

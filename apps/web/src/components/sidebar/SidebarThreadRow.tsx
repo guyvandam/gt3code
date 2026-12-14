@@ -96,7 +96,7 @@ import {
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { Task } from "../tasks/tasks.logic";
+import { askingThread, taskAskedAt, type Task } from "../tasks/tasks.logic";
 import { TASK_BLOCK_CLASS_NAME, TaskProgressRing } from "./SidebarTask";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -603,14 +603,12 @@ export function SidebarOutlineConnector(props: {
  * The sidebar arranges rows from quiet shells, which hold still while a thread streams; reading
  * the live shell here re-renders only this row.
  */
-function useLiveRowThread(arranged: SidebarThreadSummary) {
+function useLiveRowThread(arranged: SidebarThreadSummary, task: Task | undefined) {
   const liveThread = useThreadShell(scopeThreadRef(arranged.environmentId, arranged.id));
+  if (liveThread === null) return arranged;
   // A runtime on the arranged copy but not the run-less live shell is the list's launch overlay.
-  return liveThread === null
-    ? arranged
-    : arranged.runtime !== null
-      ? asLaunchingThread(liveThread)
-      : liveThread;
+  const thread = arranged.runtime !== null ? asLaunchingThread(liveThread) : liveThread;
+  return task === undefined ? thread : askingThread(thread, taskAskedAt(task));
 }
 
 /** A row under a task: live like a sortable row, but it does not drag. */
@@ -621,7 +619,9 @@ export function TaskSessionThreadRow(props: Parameters<typeof SortableThreadRow>
     contextDrag: _context,
     ...rowProps
   } = props;
-  return <SidebarThreadRow {...rowProps} thread={useLiveRowThread(rowProps.thread)} />;
+  return (
+    <SidebarThreadRow {...rowProps} thread={useLiveRowThread(rowProps.thread, rowProps.task)} />
+  );
 }
 
 // Takes the row's props rather than a render function: a closure from the
@@ -658,7 +658,7 @@ export function SortableThreadRow(
     transition: contextDrag && isDragging ? "transform 150ms ease-out" : transition,
     isDragging: isDragging && !contextDrag,
   };
-  const thread = useLiveRowThread(rowProps.thread);
+  const thread = useLiveRowThread(rowProps.thread, rowProps.task);
   // Keyed by variant so a card/slim switch remounts the row.
   return <SidebarThreadRow key={rowProps.variant} {...rowProps} thread={thread} sortable={bag} />;
 }
