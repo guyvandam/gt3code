@@ -4,7 +4,9 @@ import {
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
 import {
+  CommandId,
   isListedThreadLineage,
+  MessageId,
   isProviderNativeSubagentThread,
   type EnvironmentId,
   type OrchestrationV2Subagent,
@@ -14,6 +16,7 @@ import {
   ThreadId,
   type ThreadGroup,
 } from "@t3tools/contracts";
+import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
 import { normalizeSearchQuery, scoreSubsequenceMatch } from "@t3tools/shared/searchRanking";
 
 export interface TaskWorker {
@@ -153,23 +156,25 @@ export function deriveTasks(
     if (group) group.push(shell);
     else shellsByEnvironment.set(shell.environmentId, [shell]);
   }
+  // A group can hold threads of linked machines, so a task's members can be on any of them.
+  const membersByGroup = new Map<string, EnvironmentThreadShell[]>();
+  for (const shell of shells) {
+    const groupId = shell.group?.id;
+    if (shell.archivedAt !== null || groupId === undefined) continue;
+    const members = membersByGroup.get(groupId);
+    if (members) members.push(shell);
+    else membersByGroup.set(groupId, [shell]);
+  }
   const tasks: Task[] = [];
   for (const environmentShells of shellsByEnvironment.values()) {
     const workersByParent = groupWorkersByParent(environmentShells, (shell) => shell.source);
     const forksBySource = new Map<ThreadId, EnvironmentThreadShell[]>();
-    const membersByGroup = new Map<string, EnvironmentThreadShell[]>();
     for (const shell of environmentShells) {
       if (shell.archivedAt !== null) continue;
       if (shell.forkedFrom?.type === "run") {
         const siblings = forksBySource.get(shell.forkedFrom.threadId);
         if (siblings) siblings.push(shell);
         else forksBySource.set(shell.forkedFrom.threadId, [shell]);
-      }
-      const groupId = shell.group?.id;
-      if (groupId !== undefined) {
-        const members = membersByGroup.get(groupId);
-        if (members) members.push(shell);
-        else membersByGroup.set(groupId, [shell]);
       }
     }
     const collectForks = (managerId: ThreadId) => {
@@ -282,6 +287,96 @@ export function askingThread(
     hasPendingUserInput: true,
     pendingUserInputAt: ownAskedAt !== null && ownAskedAt > askedAt ? ownAskedAt : askedAt,
   };
+}
+
+/** The sessions agents started that are in no task and no group, the newest first. */
+export function rogueSessions(
+  shells: ReadonlyArray<EnvironmentThreadShell>,
+  tasks: ReadonlyArray<Task>,
+): EnvironmentThreadShell[] {
+  const keyOf = (shell: EnvironmentThreadShell) =>
+    threadKey({ environmentId: shell.environmentId, threadId: shell.id });
+  const inTask = new Set(
+    tasks.flatMap((task) => [
+      // A thread with workers alone is not a task to the user, so it can be collected.
+      ...(task.spec !== null || task.progress !== undefined ? [task.key] : []),
+      ...task.forks.map(keyOf),
+    ]),
+  );
+  return shells
+    .filter(
+      (shell) =>
+        shell.source.createdBy === "agent" &&
+        shell.archivedAt === null &&
+        shell.settledOverride !== "settled" &&
+        !shell.group &&
+        isListedThreadLineage(shell.lineage) &&
+        !inTask.has(keyOf(shell)),
+    )
+    .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+}
+
+/** Older ends are history: without a limit, the first start would report every one of them. */
+const ENDED_SESSION_NOTICE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The messages a task's manager is owed: one for each agent-started session whose latest run ended.
+ * A run the user started is between the user and that session. The server takes each message as the
+ * user's, which would end a snooze or answer a step that needs input, so they wait for both.
+ */
+export function endedSessions(
+  task: Task,
+  now: number,
+): Array<{ readonly environmentId: EnvironmentId; readonly input: StartThreadTurnInput }> {
+  const { manager } = task;
+  if (
+    manager.settledOverride === "settled" ||
+    (manager.snoozedUntil != null && Date.parse(manager.snoozedUntil) > now) ||
+    stepsAskedAt(manager, task.progress) !== null
+  )
+    return [];
+  return task.members.flatMap((shell) => {
+    const run = shell.latestRun;
+    const completedAt = run?.completedAt ?? null;
+    if (
+      shell.source.createdBy !== "agent" ||
+      // The server already reports work the manager delegated.
+      !isListedThreadLineage(shell.lineage) ||
+      shell.delegatedFrom?.threadId === manager.id ||
+      run === null ||
+      (run.status !== "completed" && run.status !== "failed") ||
+      completedAt === null ||
+      now - Date.parse(completedAt) > ENDED_SESSION_NOTICE_MS ||
+      isThreadBusy(shell) ||
+      shell.runtime?.status === "idle" ||
+      (shell.latestUserAuthoredMessageAt != null &&
+        run.requestedAt !== null &&
+        shell.latestUserAuthoredMessageAt >= run.requestedAt)
+    )
+      return [];
+    const key = `session-ended:${shell.environmentId}:${shell.id}:${run.runId}`;
+    const where =
+      shell.environmentId === manager.environmentId ? "" : ` environmentId ${shell.environmentId}`;
+    return [
+      {
+        environmentId: manager.environmentId,
+        input: {
+          commandId: CommandId.make(key),
+          threadId: manager.id,
+          message: {
+            messageId: MessageId.make(`message:${key}`),
+            role: "user",
+            // oxlint-disable-next-line t3code/no-untranslated-copy -- The agent reads this, not the user.
+            text: `[T3 Code: sent by the task's session listener, not typed by the user.]\n\nThe session "${shell.title}" in your task ended: ${run.status}. Read it with t3_thread_read threadId ${shell.id}${where}. Update its step and continue the task. If you already have this result, end your turn.`,
+            attachments: [],
+          },
+          runtimeMode: manager.runtimeMode,
+          interactionMode: manager.interactionMode,
+          dispatchMode: "queue",
+        },
+      },
+    ];
+  });
 }
 
 /** A finished worker the server no longer sends a shell for; the manager's record describes it. */

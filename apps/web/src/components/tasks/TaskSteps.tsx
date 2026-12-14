@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type {
+  EnvironmentId,
   ScopedThreadRef,
   TaskBoard,
   TaskNote,
@@ -64,6 +65,7 @@ type Controls = Pick<ReturnType<typeof useTaskBoard>, "saving" | "canEdit" | "mu
 
 export interface StepSession {
   readonly id: ThreadId;
+  readonly environmentId: EnvironmentId;
   readonly title: string;
   readonly pending: string | null;
   readonly finished?: boolean;
@@ -485,7 +487,7 @@ function StepDetail({
           <Button
             size="compact"
             variant="warning-outline"
-            onClick={() => openThread(scopeThreadRef(managerRef.environmentId, session.id))}
+            onClick={() => openThread(scopeThreadRef(session.environmentId, session.id))}
           >
             {session.pending}
             <ArrowUpRightIcon />
@@ -510,7 +512,7 @@ function StepDetail({
               type="button"
               disabled={!sessions.some((item) => item.id === session.id)}
               className="flex min-w-0 cursor-pointer items-center gap-1.5 px-1 py-1 enabled:hover:underline disabled:cursor-default"
-              onClick={() => openThread(scopeThreadRef(managerRef.environmentId, session.id))}
+              onClick={() => openThread(scopeThreadRef(session.environmentId, session.id))}
             >
               <MessageSquareIcon aria-hidden className="size-3.5 shrink-0" />
               <span dir="auto" className="truncate">
@@ -617,7 +619,13 @@ export function TaskSteps(
   const byId = new Map(sessions.map((session) => [session.id, session]));
   const rows = controls.board.steps.map((step) => {
     const assigned = step.sessionIds.map(
-      (id) => byId.get(id) ?? { id, title: gt`Unavailable session`, pending: null },
+      (id) =>
+        byId.get(id) ?? {
+          id,
+          environmentId: props.managerRef.environmentId,
+          title: gt`Unavailable session`,
+          pending: null,
+        },
     );
     const request = assigned.find((session) => session.pending !== null);
     const status = request && step.status !== "done" ? "needs_input" : step.status;

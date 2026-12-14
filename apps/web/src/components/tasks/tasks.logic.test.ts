@@ -15,6 +15,8 @@ import {
   type TaskSpec,
   askingThread,
   taskAskedAt,
+  endedSessions,
+  rogueSessions,
 } from "./tasks.logic";
 
 const environmentId = "env-1" as EnvironmentId;
@@ -206,5 +208,48 @@ describe("a task that asks for the user", () => {
       effectiveSnoozed(asking({ snoozedAt, snoozedUntil: at(9) }, 1), { now: at(5) });
     expect(snoozed(at(2))).toBe(false);
     expect(snoozed(at(4))).toBe(true);
+  });
+});
+
+describe("sessions an agent started", () => {
+  const now = Date.parse("2026-01-01T06:00:00.000Z");
+  const ended = "2026-01-01T05:00:00.000Z";
+  const started = (id: string, fields: object = {}) => {
+    const shell = rootThread(id, ended);
+    return {
+      ...shell,
+      source: { ...shell.source, createdBy: "agent" },
+      latestRun: { runId: "run-1", status: "completed", requestedAt: ended, completedAt: ended },
+      ...fields,
+    } as EnvironmentThreadShell;
+  };
+  const manager = rootThread("task", ended);
+  const specs = specsFor(".t3/specs/task.md");
+
+  it("can be collected while they are in no task", () => {
+    const shells = [
+      manager,
+      rootThread("by-the-user", ended),
+      started("loose"),
+      started("settled", { settledOverride: "settled" }),
+      started("joined", { group: taskGroup(manager) }),
+    ];
+    const loose = rogueSessions(shells, deriveTasks(shells, specs));
+    expect(loose.map((shell) => shell.id)).toEqual(["loose"]);
+  });
+
+  it("report their end to the manager, also from another machine", () => {
+    const group = taskGroup(manager);
+    const noticesFor = (fields: object) =>
+      endedSessions(
+        deriveTasks([manager, started("member", { group, ...fields })], specs)[0]!,
+        now,
+      );
+    expect(noticesFor({ environmentId: "env-2" })[0]).toMatchObject({
+      environmentId,
+      input: { threadId: "task", commandId: "session-ended:env-2:member:run-1" },
+    });
+    expect(noticesFor({ runtime: { status: "running" } })).toEqual([]);
+    expect(noticesFor({ latestUserAuthoredMessageAt: ended })).toEqual([]);
   });
 });
