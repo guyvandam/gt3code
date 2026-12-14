@@ -26,9 +26,6 @@ sync() {
   fi
   target=$(git rev-parse origin/main)
   [ "$(ref built)" = "$target" ] && return
-  # A commit that failed waits for a newer one or a run by hand.
-  [ "${1-}" = scheduled ] && [ "$(ref failed)" = "$target" ] && return
-
   if [ "$(git branch --show-current)" != main ] ||
     [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "$(date '+%F %T') waits: this checkout is not a clean main"
@@ -36,13 +33,13 @@ sync() {
   fi
   # origin/main is rebased for each Nightly, so HEAD may leave its history. Commits made here may not.
   head=$(git rev-parse HEAD)
-  if [ "$head" != "$(ref built)" ] && ! git merge-base --is-ancestor "$head" "$target"; then
+  if [ "$head" != "$(ref synced)" ] && ! git merge-base --is-ancestor "$head" "$target"; then
     echo "$(date '+%F %T') waits: main has commits that are not on origin"
     return
   fi
 
-  git update-ref refs/custom-frontend/failed "$target"
   git reset -q --hard "$target"
+  git update-ref refs/custom-frontend/synced "$target"
   # Builds on a shared machine take turns when it has a queue for them.
   heavy="$HOME/.t3/bin/heavy"
   [ -x "$heavy" ] || heavy=
@@ -51,19 +48,25 @@ sync() {
     --filter '@t3tools/web...' --filter '@t3tools/monorepo'
   (cd apps/web && $heavy ../../node_modules/.bin/vp build)
   git update-ref refs/custom-frontend/built "$target"
-  git update-ref -d refs/custom-frontend/failed
   echo "$(date '+%F %T') built $(git log -1 --format='%h %s' "$target")"
 }
 
 case "${1-}" in
   "") sync ;;
   scheduled)
-    "$0" scheduled-sync || osascript -e \
-      "display notification \"See $log\" with title \"GT3 Code frontend did not update\""
+    "$0" scheduled-sync && exit
+    # A full disk or a lost download passes, so the next run tries again. One notice for a commit.
+    target=$(git rev-parse origin/main)
+    [ "$(ref notified)" = "$target" ] && exit 1
+    git update-ref refs/custom-frontend/notified "$target"
+    osascript -e "display notification \"See $log\" with title \"GT3 Code frontend did not update\""
+    exit 1
     ;;
   scheduled-sync) sync scheduled ;;
   install)
     remove
+    # T3 Code and gh read this: without it, a checkout with an upstream remote opens PRs there.
+    git config remote.origin.gh-resolved base
     mkdir -p "$(dirname "$plist")"
     cat >"$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

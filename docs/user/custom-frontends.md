@@ -77,7 +77,7 @@ scripts/custom-frontend-sync.sh install
 
 It builds `main` now and looks for new commits every 5 minutes. Choose that checkout's `apps/web/dist` in **View → Use Custom Frontend…** once. The window reloads after each new build.
 
-Keep that checkout for this job and make your changes in a worktree: it does not update while it has uncommitted changes, another branch, or commits that you did not push. If a build fails, you get a notification and the app keeps the last build. Run the script without `install` to try again, or with `remove` to stop.
+Keep that checkout for this job and make your changes in a worktree: it does not update while it has uncommitted changes, another branch, or commits that you did not push. If a build fails, you get a notification, the app keeps the last build, and the next check tries again. Run the script without `install` to build at once, or with `remove` to stop.
 
 ## Use your existing T3 Connect sign-in
 
