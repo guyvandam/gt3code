@@ -21529,6 +21529,11 @@
     " をインストールしてください。"
   ],
   "9e415f0ae5ad30e1": "プロバイダーの更新が中断されました",
+  "7c8f58374e6bc20b": "タスク外のセッションはありません。",
+  "c220553eaba3c5a3": "セッションを検索...",
+  "1499e4cd5995b1fc": "セッションを集める",
+  "ffd42c4d50061cb6": "一致するセッションはありません。",
+  "857abca5efa25731": "タスクに追加",
   "7d3edcc100d521a8": "No connected project",
   "b8280dcc9dac7ca8": "Title",
   "7d0319acbe0e84e3": "Named from the spec when empty",

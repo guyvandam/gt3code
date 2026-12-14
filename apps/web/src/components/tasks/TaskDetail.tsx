@@ -49,6 +49,7 @@ import {
   type TaskWorker,
 } from "./tasks.logic";
 import { SessionStepPicker, TaskNotes, TaskSteps, type StepSession } from "./TaskSteps";
+import { CollectSessions } from "./CollectSessions";
 import { useTaskBoard } from "./useTaskBoard";
 import { refreshTaskSpecs, useOpenTaskThread, useTaskSessions } from "./taskSpecs";
 import {
@@ -351,9 +352,15 @@ function TaskDetailBody(props: TaskDetailProps) {
         ? gt`Answer`
         : null;
   const choices: StepSession[] = [
-    { id: manager.id, title: gt`Manager`, pending: pendingAction(manager) },
+    {
+      id: manager.id,
+      environmentId: manager.environmentId,
+      title: gt`Manager`,
+      pending: pendingAction(manager),
+    },
     ...sessions.map((session) => ({
       id: session.threadId,
+      environmentId: session.shell?.environmentId ?? manager.environmentId,
       title: session.title,
       pending: pendingAction(session.shell),
       finished: session.shell === null,
@@ -430,7 +437,7 @@ function TaskDetailBody(props: TaskDetailProps) {
             <Button
               size="compact"
               variant="warning-outline"
-              onClick={() => openThread(scopeThreadRef(manager.environmentId, session.id))}
+              onClick={() => openThread(scopeThreadRef(session.environmentId, session.id))}
             >
               {session.pending}
               <ArrowUpRightIcon />
@@ -533,6 +540,10 @@ function TaskDetailBody(props: TaskDetailProps) {
               <h3 id="task-sessions-heading" className="flex-1 font-medium text-sm">
                 <T context="section title, every thread of a task">Sessions</T>
               </h3>
+              <CollectSessions
+                manager={manager}
+                disabledReason={groupsEnabled ? null : newSessionReason}
+              />
               <SharedTooltipTrigger
                 render={
                   <Button
