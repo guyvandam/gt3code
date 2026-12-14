@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { requestConfirmDialog } from "~/confirmDialog";
 import { cn } from "~/lib/utils";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
@@ -452,6 +453,16 @@ function StepDetail({
     if (selected && (await mutate({ action: "assign", stepId: step.id, sessionId: selected })))
       close();
   };
+  // The quote goes below a draft that is already there, so the reply is typed right under it.
+  const replyToManager = () => {
+    const { getComposerDraft, setPrompt } = useComposerDraftStore.getState();
+    const quote = [step.title, ...step.detail.split("\n")].map((line) => `> ${line}`).join("\n");
+    const draft = getComposerDraft(managerRef)?.prompt ?? "";
+    if (!draft.includes(quote)) {
+      setPrompt(managerRef, `${draft.trim() ? `${draft.trimEnd()}\n\n` : ""}${quote}\n\n`);
+    }
+    openThread(managerRef);
+  };
   return (
     <div className="my-1 ms-2 grid gap-3 rounded-e-lg border-s-2 bg-foreground/4 p-3 text-xs @[590px]:ms-6">
       <p dir="auto" className="select-text font-medium wrap-anywhere">
@@ -496,7 +507,7 @@ function StepDetail({
       ))}
       {step.status === "needs_input" && pending.length === 0 && (
         <div>
-          <Button size="compact" variant="warning-outline" onClick={() => openThread(managerRef)}>
+          <Button size="compact" variant="warning-outline" onClick={replyToManager}>
             <T>Reply to the manager</T>
             <ArrowUpRightIcon />
           </Button>
