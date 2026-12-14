@@ -48,6 +48,7 @@ import {
   ChatGptHandoffInput,
   ChatGptHandoffState,
 } from "./providerSetup.ts";
+import { TaskBoard, TaskBoardChange, TaskBoardSummary, TaskBoardError } from "./taskBoard.ts";
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
@@ -692,6 +693,9 @@ export const WS_METHODS = {
   workflowsSaveDefinition: "workflows.saveDefinition",
   workflowsDeleteDefinition: "workflows.deleteDefinition",
 
+  taskBoardsSubscribe: "taskBoards.subscribe",
+  taskBoardSubscribe: "taskBoard.subscribe",
+  taskBoardUpdate: "taskBoard.update",
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
@@ -2602,6 +2606,29 @@ const WsWorkflowsDeleteDefinitionRpc = Rpc.make(WS_METHODS.workflowsDeleteDefini
   error: EnvironmentAuthorizationError,
 });
 
+const taskBoardError = Schema.Union([TaskBoardError, EnvironmentAuthorizationError]);
+const WsTaskBoardsSubscribeRpc = Rpc.make(WS_METHODS.taskBoardsSubscribe, {
+  payload: Schema.Struct({}),
+  success: Schema.Array(TaskBoardSummary),
+  error: taskBoardError,
+  stream: true,
+});
+const WsTaskBoardSubscribeRpc = Rpc.make(WS_METHODS.taskBoardSubscribe, {
+  payload: Schema.Struct({ threadId: ThreadId }),
+  success: TaskBoard,
+  error: taskBoardError,
+  stream: true,
+});
+const WsTaskBoardUpdateRpc = Rpc.make(WS_METHODS.taskBoardUpdate, {
+  payload: Schema.Struct({
+    threadId: ThreadId,
+    change: TaskBoardChange,
+    expectedRevision: NonNegativeInt,
+  }),
+  success: NonNegativeInt,
+  error: taskBoardError,
+});
+
 const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe, {
   payload: ScheduledTaskListInput,
   success: ScheduledTaskListResult,
@@ -2794,6 +2821,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkflowsGetDefinitionRpc,
   WsWorkflowsSaveDefinitionRpc,
   WsWorkflowsDeleteDefinitionRpc,
+  WsTaskBoardsSubscribeRpc,
+  WsTaskBoardSubscribeRpc,
+  WsTaskBoardUpdateRpc,
   WsScheduledTasksSubscribeRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,

@@ -57,7 +57,7 @@ function TaskRow(props: {
   readonly onSelect: () => void;
 }) {
   const gt = useGT();
-  const { manager, workers } = props.task;
+  const { manager, workers, progress } = props.task;
   const count = workers.length;
   return (
     <li
@@ -87,7 +87,23 @@ function TaskRow(props: {
           </span>
         </div>
         <div className="mt-1 flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
-          <TaskStatus shell={manager} />
+          {progress?.needsInput ? (
+            <span className="text-warning-foreground">
+              <T>Needs input</T>
+            </span>
+          ) : progress?.inProgress ? (
+            <span className="text-info-foreground">{gt`In progress`}</span>
+          ) : progress?.waitingFor ? (
+            <span className="text-guest-foreground">
+              <T>Waiting for</T>
+            </span>
+          ) : progress?.total && progress.total === progress.done ? (
+            <T>Done</T>
+          ) : progress?.total ? (
+            gt`To do`
+          ) : (
+            <TaskStatus shell={manager} />
+          )}
           <span className="min-w-0 truncate">{props.projectName}</span>
           <span className="ms-auto flex shrink-0 items-center">
             {workers.slice(0, MAX_WORKER_DOTS).map(({ shell }) => (
@@ -95,11 +111,13 @@ function TaskRow(props: {
             ))}
           </span>
           <span className="shrink-0 whitespace-nowrap">
-            {gt`${plural(
-              { count },
+            {progress?.total
+              ? gt`${{ done: progress.done }} of ${{ total: progress.total }} done`
+              : gt`${plural(
+                  { count },
 
-              { one: part`${{ count }} worker`, other: part`${{ count }} workers` },
-            )}`}
+                  { one: part`${{ count }} worker`, other: part`${{ count }} workers` },
+                )}`}
           </span>
         </div>
       </button>
@@ -260,7 +278,7 @@ export function TasksPage() {
             <T>No tasks yet</T>
           </EmptyTitle>
           <EmptyDescription>
-            <T>A task is a thread with a spec file. Its sessions show here.</T>
+            <T>A task has a manager, steps, and sessions.</T>
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>{newTaskButton}</EmptyContent>

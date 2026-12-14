@@ -47,6 +47,7 @@ import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
+import * as TaskBoards from "../tasks/TaskBoards.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
@@ -134,7 +135,7 @@ const layerTools = Layer.mergeAll(
 ).pipe(
   Layer.provide(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-  Layer.provide(layerLaunches),
+  Layer.provide(Layer.merge(layerLaunches, TaskBoards.layer)),
   Layer.provide(NodeCrypto.layer),
   Layer.provide(
     Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
@@ -411,6 +412,10 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       for (const [name, args] of [
         ["t3_thread_send", { message: "From the laptop." }],
         ["t3_thread_interrupt", {}],
+        [
+          "t3_task_update",
+          { expectedRevision: 0, change: { action: "note", text: "From the laptop." } },
+        ],
       ] as const) {
         const result = yield* call(laptop, name, {
           ...args,
@@ -429,6 +434,95 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       // Reads are not fenced.
       const read = yield* call(laptop, "t3_thread_read", { threadId: users });
       assert.equal(read.isError, false);
+    }),
+  );
+
+  it.effect("a manager records work on its board without granting write access to readers", () =>
+    Effect.gen(function* () {
+      const threadId = yield* launch(laptop, "Check storage");
+      const sessionId = yield* launch(laptop, "Storage checks");
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      for (const id of [threadId, sessionId]) {
+        yield* orchestrator.dispatch({
+          type: "thread.group.set",
+          commandId: CommandId.make(`group:${id}`),
+          threadId: id,
+          group: { id: "storage", name: "Storage" },
+        });
+      }
+      const update = (change: Record<string, unknown>, expectedRevision: number) =>
+        call(laptop, "t3_task_update", { threadId, change, expectedRevision });
+      const added = yield* update(
+        {
+          action: "add",
+          title: "Test the bucket",
+          status: "todo",
+          detail: "",
+        },
+        0,
+      );
+      assert.isFalse(added.isError, JSON.stringify(added.content));
+      const { stepId } = added.structuredContent as { stepId: string };
+      const foreign = yield* launch(desk, "Another link's work");
+      const refused = yield* update({ action: "assign", stepId, sessionId: foreign }, 1);
+      assert.equal(failureCode(refused), "capability_denied");
+      assert.isFalse((yield* update({ action: "assign", stepId, sessionId }, 1)).isError);
+      const change = { action: "update", stepId, status: "needs_input", detail: "Which region?" };
+      assert.equal(failureCode(yield* update(change, 1)), "invalid_request");
+      assert.isFalse((yield* update(change, 2)).isError);
+      const reader = clientScope("reader", false, "read-only");
+      const denied = yield* call(reader, "t3_task_update", {
+        threadId,
+        expectedRevision: 3,
+        change: { action: "remove", stepId },
+      });
+      assert.equal(failureCode(denied), "capability_denied");
+      const read = yield* call(reader, "t3_task_read", { threadId });
+      assert.isFalse(read.isError, JSON.stringify(read.content));
+      const board = read.structuredContent as {
+        revision: number;
+        steps: unknown[];
+        sessions: { sessionId: string }[];
+      };
+      assert.equal(board.revision, 3);
+      assert.deepEqual(board.steps, [
+        {
+          id: stepId,
+          title: "Test the bucket",
+          status: "needs_input",
+          detail: "Which region?",
+          sessionIds: [sessionId],
+        },
+      ]);
+      assert.sameMembers(
+        board.sessions.map((session) => session.sessionId),
+        [threadId, sessionId],
+      );
+      const waiting = { action: "update", stepId, status: "waiting_for" };
+      assert.equal(failureCode(yield* update(waiting, 3)), "invalid_request");
+      assert.isFalse(
+        (yield* update({ ...waiting, detail: "Storage provider approval" }, 3)).isError,
+      );
+      const moved = yield* update(
+        {
+          action: "add",
+          title: "Verify receipt",
+          status: "todo",
+          detail: "",
+          sessionIds: [sessionId],
+        },
+        4,
+      );
+      assert.isFalse(moved.isError, JSON.stringify(moved.content));
+      const refreshed = yield* call(reader, "t3_task_read", { threadId });
+      const { steps } = refreshed.structuredContent as {
+        steps: { sessionIds: string[]; detail: string }[];
+      };
+      assert.deepEqual(
+        steps.map((step) => step.sessionIds),
+        [[], [sessionId]],
+      );
+      assert.equal(steps[0]?.detail, "Storage provider approval");
     }),
   );
 
@@ -541,6 +635,30 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       assert.deepEqual(yield* groupOf(first), group);
       assert.deepEqual(yield* groupOf(yield* launch(agent(true), "Second worker")), group);
       assert.deepEqual((yield* listed(agent(true))).group, group);
+
+      // The active manager can use a launched session on its own board without supplying a thread id.
+      const assign = (sessionId: ThreadId) =>
+        call(agent(true), "t3_task_update", {
+          expectedRevision: 0,
+          change: {
+            action: "add",
+            title: "Test import",
+            status: "in_progress",
+            detail: "Checking sample data",
+            sessionIds: [sessionId],
+          },
+        });
+      assert.equal(failureCode(yield* assign(ungrouped)), "invalid_request");
+      const assigned = yield* assign(first);
+      assert.isFalse(assigned.isError, JSON.stringify(assigned.content));
+      const task = yield* call(agent(true), "t3_task_read", {});
+      assert.isFalse(task.isError, JSON.stringify(task.content));
+      const board = task.structuredContent as {
+        threadId: string;
+        steps: { sessionIds: string[] }[];
+      };
+      assert.equal(board.threadId, parent);
+      assert.deepEqual(board.steps[0]?.sessionIds, [first]);
 
       // A retry groups nothing: not a thread launched while off, nor one the user took out.
       assert.equal(yield* launch(agent(true), "Launched while off", offRetry), ungrouped);

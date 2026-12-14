@@ -2,6 +2,10 @@ import {
   OrchestratorMcpEnvironmentTarget,
   ScheduledTaskId,
   ScheduledTask,
+  TaskBoard,
+  TaskBoardChange,
+  OrchestrationV2ThreadShell,
+  OrchestrationV2PendingRuntimeRequestSummary,
   OrchestrationSearchThreadsInput,
   OrchestrationThreadSearchMatch,
   OrchestrationV2ThreadForkSourcePoint,
@@ -30,6 +34,7 @@ import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ScheduledTaskService from "../../../scheduledTasks/ScheduledTaskService.ts";
+import * as TaskBoards from "../../../tasks/TaskBoards.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
@@ -78,6 +83,63 @@ const commandTool = {
     SecureRandom.SecureRandom,
   ],
 };
+
+const taskTarget = {
+  environmentId: OrchestratorMcpEnvironmentTarget,
+  threadId: Schema.optional(ThreadId),
+};
+
+const taskTool = {
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    ThreadManagementService.ThreadManagementService,
+    TaskBoards.TaskBoards,
+  ],
+};
+
+const TaskReadTool = Tool.make("t3_task_read", {
+  ...taskTool,
+  description:
+    "Read a task board by manager threadId (default here). Returns steps, notes, comments and sessions. Session status is for the run only.",
+  parameters: Schema.Struct(taskTarget),
+  success: Schema.Struct({
+    ...TaskBoard.fields,
+    threadId: ThreadId,
+    sessions: Schema.Array(
+      Schema.Struct({
+        sessionId: ThreadId,
+        title: Schema.String,
+        status: OrchestrationV2ThreadShell.fields.status,
+        pending: Schema.NullOr(OrchestrationV2PendingRuntimeRequestSummary.fields.kind),
+        link: Schema.String,
+      }),
+    ),
+  }),
+})
+  .annotate(Tool.Title, "Read a task board")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
+const TaskUpdateTool = Tool.make("t3_task_update", {
+  ...taskTool,
+  description:
+    "Edit a task board by manager threadId (default here). First edit creates it. Use the latest revision as expectedRevision. add needs title, status and detail. update/remove use stepId. assign/unassign use stepId and sessionId from t3_task_read. Assigning moves the session. Put progress, question (needs_input) or dependency (waiting_for) in detail. note/comment take text and optional stepId.",
+  parameters: Schema.Struct({
+    ...taskTarget,
+    expectedRevision: NonNegativeInt,
+    change: TaskBoardChange,
+  }),
+  success: Schema.Struct({
+    threadId: ThreadId,
+    revision: NonNegativeInt,
+    stepId: Schema.optional(Schema.String),
+  }),
+})
+  .annotate(Tool.Title, "Update a task board")
+  .annotate(Tool.Destructive, true);
+
 // Its own tool, so a machine with Labs → Thread groups off advertises nothing about groups.
 const ThreadGroupTool = Tool.make("t3_thread_group", {
   ...commandTool,
@@ -276,6 +338,8 @@ const SubmitOutputTool = Tool.make("t3_submit_output", {
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
 export const ThreadToolkit = Toolkit.make(
+  TaskReadTool,
+  TaskUpdateTool,
   ScheduledTaskRunTool,
   ThreadSearchTool,
   ThreadConfigureTool,
