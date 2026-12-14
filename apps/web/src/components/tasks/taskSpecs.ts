@@ -150,7 +150,7 @@ export function useAllTaskSpecs(): TaskSpecs {
 }
 
 /** Quiet shells hold still while threads stream, so this derives again only on real changes. */
-const allTasksAtom = Atom.make((get) =>
+export const allTasksAtom = Atom.make((get) =>
   deriveTasks(
     get(environmentThreadShells.quietThreadShellsAtom),
     get(allSpecsAtom).specs,
