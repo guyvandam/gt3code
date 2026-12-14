@@ -337,7 +337,7 @@ function TaskDetailBody(props: TaskDetailProps) {
   const sessions = [...new Map(allSessions.map((session) => [session.threadId, session])).values()];
   const [tab, setTab] = useState("steps");
   const [adding, setAdding] = useState(false);
-  const { board, saving, error, canEdit, mutate } = useTaskBoard(
+  const { board, saving, error, retry, canEdit, mutate } = useTaskBoard(
     managerRef,
     project?.workspaceRoot,
   );
@@ -495,12 +495,14 @@ function TaskDetailBody(props: TaskDetailProps) {
           )}
         </div>
         {error && (
-          <p
-            role="alert"
-            className="mt-2 select-text text-destructive-foreground text-sm wrap-anywhere"
-          >
-            {error}
-          </p>
+          <div role="alert" className="mt-2 flex items-start gap-2 text-sm">
+            <p className="min-w-0 flex-1 select-text whitespace-pre-wrap text-destructive-foreground wrap-anywhere">
+              {error}
+            </p>
+            <Button size="compact" variant="outline" onClick={retry}>
+              <T>Try again</T>
+            </Button>
+          </div>
         )}
         {!board && !error && (tab === "steps" || tab === "notes") && (
           <div role="status" className="flex items-center gap-2 py-4 text-muted-foreground text-sm">
