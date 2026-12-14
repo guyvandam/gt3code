@@ -503,6 +503,8 @@ export interface ThreadManagementServiceShape {
   readonly getShellSnapshot: (
     options?: Pick<
       ShellSnapshotOptions,
+      | "familyOf"
+      | "groupId"
       | "location"
       | "projectId"
       | "unsettledOnly"

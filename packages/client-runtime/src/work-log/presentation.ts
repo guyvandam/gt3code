@@ -852,6 +852,7 @@ function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction)
     case "edit":
     case "delegate":
     case "task-cancel":
+    case "task-board-update":
     case "thread-create":
     case "thread-send":
     case "thread-interrupt":

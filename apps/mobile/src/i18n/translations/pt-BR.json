@@ -4807,6 +4807,7 @@
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " ativado"],
   "c3ebf54d06929c29": [["label"], " desativado"],
+  "77f13802853abe52": "Tarefas",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Uso",
   "a4656c0da1840e7b": [
@@ -4982,6 +4983,10 @@
     " no host do servidor ou salve um token aqui."
   ],
   "98ab3de98919a4ea": ["Não foi possível verificar o ", ["provider"], ". ", ["detail"]],
+  "5d74ef8dc18c13a8": "Progresso da tarefa consultado",
+  "8a77aac8f8a23c63": "Tentativa de consultar o progresso da tarefa",
+  "083cd7366a1a586e": "Progresso da tarefa atualizado",
+  "019f7d2d64a73094": "Tentativa de atualizar o progresso da tarefa",
   "449bdf8b5897d197": [
     [
       "count",
@@ -10298,6 +10303,8 @@
   "b8f026420851a65e": "Pesquisar o conteúdo das threads",
   "5f92fd5ae0997594": "Ler transferências de threads",
   "51dba0dc3fafe4af": "Organizar uma thread",
+  "40d8518304ee3945": "Consultar o quadro de tarefas",
+  "77f379af40b96a36": "Atualizar o quadro de tarefas",
   "aabc7679b1936396": "Atualizar os metadados da thread do T3",
   "bfe15d7f26aa7012": "Listar os branches do workspace",
   "509b376752a0aaac": "Listar as abas de pré-visualização",

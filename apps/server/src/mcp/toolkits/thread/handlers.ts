@@ -4,6 +4,7 @@ import {
   type CommandId,
   type ProviderUserInputAnswers,
   type RuntimeRequestId,
+  type TaskBoardError,
   ThreadId,
   type OrchestrationV2ThreadProjection,
   type RunId,
@@ -24,6 +25,7 @@ import {
   newCommandId,
   readCaller,
   readThread,
+  resolveThreadId,
   unavailable,
 } from "../../threadAccess.ts";
 import { providerOptionDescriptors, refuseAgentModePick } from "../../delegatedTaskModes.ts";
@@ -33,6 +35,7 @@ import type * as ThreadManagement from "../../../orchestration-v2/ThreadManageme
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ScheduledTasks from "../../../scheduledTasks/ScheduledTaskService.ts";
+import * as TaskBoards from "../../../tasks/TaskBoards.ts";
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
 import { rejectionText } from "../../../orchestration-v2/runOutput.ts";
 import { ThreadToolkit } from "./tools.ts";
@@ -195,7 +198,50 @@ const threadGroupsOn = McpInvocationContext.McpInvocationContext.pipe(
   ),
 );
 
+const taskFailure = (error: TaskBoardError) =>
+  new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });
+
 export const layer = McpToolAccess.toLayer(ThreadToolkit, {
+  t3_task_read: McpToolAccess.reads((input) =>
+    Effect.gen(function* () {
+      const caller = yield* readCaller();
+      const threadId = yield* resolveThreadId(caller, input.threadId);
+      const tasks = yield* TaskBoards.TaskBoards;
+      const board = yield* tasks.read(threadId).pipe(Effect.mapError(taskFailure));
+      const sessions = yield* tasks.sessions(threadId).pipe(Effect.mapError(taskFailure));
+      return {
+        ...board,
+        threadId,
+        sessions: sessions.map(({ id, title, status, pendingRuntimeRequest }) => ({
+          sessionId: id,
+          title,
+          status,
+          pending: pendingRuntimeRequest?.kind ?? null,
+          link: McpInvocationContext.threadLinkFor(caller.scope, id, title),
+        })),
+      };
+    }),
+  ),
+  t3_task_update: McpToolAccess.writesThreads(
+    ({ threadId, change }) => [
+      threadId,
+      ...(change.action === "add"
+        ? (change.sessionIds ?? [])
+        : "sessionId" in change
+          ? [change.sessionId]
+          : []),
+    ],
+    (input) =>
+      Effect.gen(function* () {
+        const threadId = yield* resolveThreadId(yield* readCaller(), input.threadId);
+        const tasks = yield* TaskBoards.TaskBoards;
+        const board = yield* tasks
+          .update(threadId, input.change, "agent", input.expectedRevision)
+          .pipe(Effect.mapError(taskFailure));
+        const stepId = input.change.action === "add" ? board.steps.at(-1)?.id : input.change.stepId;
+        return { threadId, revision: board.revision, stepId };
+      }),
+  ),
   run_scheduled_task_now: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;

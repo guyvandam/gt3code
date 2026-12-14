@@ -286,12 +286,13 @@ export function DraftHeroHeadline({
           <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
         </p>
       )}
-      {draftId === null || activeProjectRef === null || isScratchDraft || !sendsToGroup ? null : (
+      {draftId === null || activeProjectRef === null || isScratchDraft ? null : (
         <p className="mt-2 flex max-w-full items-center justify-center text-sm">
           <DraftHeroTaskPicker
             draftId={draftId}
             projectRef={activeProjectRef}
             tasks={projectTasks}
+            canJoin={sendsToGroup}
           />
         </p>
       )}

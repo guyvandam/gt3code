@@ -16,7 +16,8 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon, FileTextIcon } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronDownIcon, FileTextIcon, ListTodoIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -37,7 +38,7 @@ import { useProjects, useQuietThreadShell } from "../../state/entities";
 import { useProjectIconFallbacks } from "../../state/projects";
 import { isWorkerThread } from "../tasks/tasks.logic";
 import { SpecInWorktreeReason, WorkerTag } from "../tasks/TaskPresentation";
-import { useThreadTaskSpec } from "../tasks/taskSpecs";
+import { useAllTasks, useThreadTaskSpec } from "../tasks/taskSpecs";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
@@ -116,6 +117,21 @@ export const ChatHeader = memo(function ChatHeader({
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
   const activeShell = useQuietThreadShell(activeThreadRef);
   const isWorker = activeShell !== null && isWorkerThread(activeShell.source);
+  const navigateToTask = useNavigate();
+  const tasks = useAllTasks();
+  const activeTask =
+    tasks.find(
+      (task) =>
+        task.manager.environmentId === activeThreadEnvironmentId &&
+        task.manager.id === activeThreadId,
+    ) ??
+    tasks.find(
+      (task) =>
+        task.manager.environmentId === activeThreadEnvironmentId &&
+        (task.members.some((s) => s.id === activeThreadId) ||
+          task.workers.some((w) => w.shell.id === activeThreadId) ||
+          task.forks.some((s) => s.id === activeThreadId)),
+    );
   const taskSpec = useThreadTaskSpec(activeThreadRef, activeProjectCwd ?? undefined);
   const specInWorktree = (activeShell?.worktreePath ?? null) !== null;
   const canOperateThread = useEnvironmentScope(
@@ -445,6 +461,21 @@ export const ChatHeader = memo(function ChatHeader({
             </SharedTooltipTrigger>
           )}
           {renamingTitle === null && isWorker ? <WorkerTag /> : null}
+          {renamingTitle === null && activeTask && (activeTask.progress || activeTask.spec) ? (
+            <Button
+              size="compact"
+              variant="outline"
+              onClick={() =>
+                void navigateToTask({
+                  to: "/task",
+                  search: { env: activeTask.manager.environmentId, thread: activeTask.manager.id },
+                })
+              }
+            >
+              <ListTodoIcon aria-hidden />
+              <T>Steps</T>
+            </Button>
+          ) : null}
           {renamingTitle === null && taskSpec !== null ? (
             <SharedTooltipTrigger
               render={

@@ -4839,6 +4839,7 @@
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " activé"],
   "c3ebf54d06929c29": [["label"], " désactivé"],
+  "77f13802853abe52": "Tâches",
   "b1b6544a2908aef6": "Tickets",
   "883cb1fd1467ce6f": "Utilisation",
   "a4656c0da1840e7b": [
@@ -5011,6 +5012,10 @@
     " sur l’hôte du serveur ou enregistrez un jeton ici."
   ],
   "98ab3de98919a4ea": ["Impossible de vérifier ", ["provider"], ". ", ["detail"]],
+  "5d74ef8dc18c13a8": "Progression de la tâche consultée",
+  "8a77aac8f8a23c63": "Tentative de consultation de la progression de la tâche",
+  "083cd7366a1a586e": "Progression de la tâche mise à jour",
+  "019f7d2d64a73094": "Tentative de mise à jour de la progression de la tâche",
   "449bdf8b5897d197": [
     [
       "count",
@@ -10345,6 +10350,8 @@
   "b8f026420851a65e": "Rechercher dans le contenu des fils",
   "5f92fd5ae0997594": "Lire les transferts de fil",
   "51dba0dc3fafe4af": "Organiser un fil",
+  "40d8518304ee3945": "Consulter le tableau des tâches",
+  "77f379af40b96a36": "Mettre à jour le tableau des tâches",
   "aabc7679b1936396": "Mettre à jour les métadonnées d’un fil T3",
   "bfe15d7f26aa7012": "Lister les branches de l’espace de travail",
   "509b376752a0aaac": "Lister les onglets d’aperçu",

@@ -1,12 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
-import type { EnvironmentId, ProjectListEntriesResult, ScopedThreadRef } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ProjectListEntriesResult,
+  ScopedThreadRef,
+  TaskBoardSummary,
+} from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { useRightPanelStore } from "../../rightPanelStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentProjects, projectEnvironment } from "../../state/projects";
+import { serverEnvironment } from "../../state/server";
 import { environmentThreadShells } from "../../state/threads";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useQuietThreadProjection } from "../../state/entities";
@@ -53,18 +59,29 @@ const projectSpecsAtom = Atom.family((key: string) => {
 const projectKey = (environmentId: EnvironmentId, cwd: string) =>
   JSON.stringify([environmentId, cwd]);
 
-const allSpecsAtom = Atom.make((get): TaskSpecs => {
+const allSpecsAtom = Atom.make((get) => {
+  const boards = new Map<string, TaskBoardSummary>();
+  const environments = new Set<EnvironmentId>();
   const specs = new Map<string, TaskSpec>();
   let loading = false;
   for (const project of get(environmentProjects.projectsAtom)) {
     if (project.archivedAt != null) continue;
+    if (!environments.has(project.environmentId)) {
+      const environmentId = project.environmentId;
+      environments.add(environmentId);
+      const result = get(serverEnvironment.taskBoardsLive({ environmentId, input: {} }));
+      loading ||= AsyncResult.isInitial(result);
+      for (const board of AsyncResult.getOrElse(result, () => [])) {
+        boards.set(threadKey({ environmentId, threadId: board.threadId }), board);
+      }
+    }
     const projectSpecs = get(
       projectSpecsAtom(projectKey(project.environmentId, project.workspaceRoot)),
     );
     loading ||= projectSpecs.loading;
     for (const [thread, spec] of projectSpecs.specs) specs.set(thread, spec);
   }
-  return { specs, loading };
+  return { specs, loading, boards };
 }).pipe(Atom.withLabel("task-specs:all"));
 
 const EMPTY_SPECS_ATOM = Atom.make<TaskSpecs>({ specs: new Map(), loading: false });
@@ -76,7 +93,11 @@ export function useAllTaskSpecs(): TaskSpecs {
 
 /** Quiet shells hold still while threads stream, so this derives again only on real changes. */
 const allTasksAtom = Atom.make((get) =>
-  deriveTasks(get(environmentThreadShells.quietThreadShellsAtom), get(allSpecsAtom).specs),
+  deriveTasks(
+    get(environmentThreadShells.quietThreadShellsAtom),
+    get(allSpecsAtom).specs,
+    get(allSpecsAtom).boards,
+  ),
 ).pipe(Atom.withLabel("tasks:all"));
 
 export function useAllTasks(): ReadonlyArray<Task> {
