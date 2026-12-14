@@ -22603,6 +22603,7 @@
   "cb7ae9d91d2b3629": "Ninguna tarea coincide con el filtro.",
   "fb976abe5b22bbe6": "Tareas",
   "763fc0606ccc71b5": "Tareas",
+  "2a5742b5f1347774": ["El archivo de pasos no es válido. ", ["path"], ": ", ["reason"]],
   "4484af384dbbc593": "No se pudo guardar la tarea",
   "aed147971ae54e39": "No se pudo copiar",
   "6f1987ad33d55517": ["Saturación y brillo de ", ["label"]],

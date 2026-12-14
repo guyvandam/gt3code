@@ -22335,6 +22335,7 @@
   "cb7ae9d91d2b3629": "No task matches the filter.",
   "fb976abe5b22bbe6": "Tasks",
   "763fc0606ccc71b5": "Tasks",
+  "2a5742b5f1347774": ["The steps file is not valid. ", ["path"], ": ", ["reason"]],
   "4484af384dbbc593": "Could not save the task",
   "aed147971ae54e39": "Failed to copy",
   "6f1987ad33d55517": [["label"], " saturation and brightness"],

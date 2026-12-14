@@ -22720,6 +22720,7 @@
   "cb7ae9d91d2b3629": "Aucune tâche ne correspond au filtre.",
   "fb976abe5b22bbe6": "Tâches",
   "763fc0606ccc71b5": "Tâches",
+  "2a5742b5f1347774": ["Le fichier des étapes n’est pas valide. ", ["path"], ": ", ["reason"]],
   "4484af384dbbc593": "Impossible d’enregistrer la tâche",
   "aed147971ae54e39": "Échec de la copie",
   "6f1987ad33d55517": ["Saturation et luminosité de ", ["label"]],

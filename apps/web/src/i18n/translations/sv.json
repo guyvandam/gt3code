@@ -22486,6 +22486,7 @@
   "cb7ae9d91d2b3629": "Ingen uppgift matchar filtret.",
   "fb976abe5b22bbe6": "Uppgifter",
   "763fc0606ccc71b5": "Uppgifter",
+  "2a5742b5f1347774": ["Stegfilen är ogiltig. ", ["path"], ": ", ["reason"]],
   "4484af384dbbc593": "Det gick inte att spara uppgiften",
   "aed147971ae54e39": "Kunde inte kopiera",
   "6f1987ad33d55517": ["Mättnad och ljusstyrka för ", ["label"]],

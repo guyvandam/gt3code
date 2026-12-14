@@ -22697,6 +22697,7 @@
   "cb7ae9d91d2b3629": "Keine Aufgabe entspricht dem Filter.",
   "fb976abe5b22bbe6": "Aufgaben",
   "763fc0606ccc71b5": "Aufgaben",
+  "2a5742b5f1347774": ["Die Schrittdatei ist ungültig. ", ["path"], ": ", ["reason"]],
   "4484af384dbbc593": "Aufgabe konnte nicht gespeichert werden",
   "aed147971ae54e39": "Kopieren fehlgeschlagen",
   "6f1987ad33d55517": ["Sättigung und Helligkeit von ", ["label"]],
