@@ -2907,7 +2907,7 @@ export function isLiveSubagentShell(
 /**
  * A settled top-level thread settled before `beforeMs`. Shells that omit older settled threads
  * count every such thread, so the server and clients share this one rule. A task delegated from a
- * linked environment never is: only the client knows whether it lists it under its parent.
+ * linked environment never is: it lists under its parent.
  */
 export function isOlderSettledThreadShell(
   thread: Pick<
