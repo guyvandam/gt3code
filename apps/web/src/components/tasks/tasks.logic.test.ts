@@ -33,7 +33,7 @@ function rootThread(id: string, updatedAt: string): EnvironmentThreadShell {
     title: id,
     archivedAt: null,
     lineage,
-    source: { lineage, creationSource: "web" },
+    source: { lineage, creationSource: "web", createdBy: "user" },
     updatedAt,
     runtime: null,
     latestRun: null,
@@ -226,16 +226,18 @@ describe("sessions an agent started", () => {
   const manager = rootThread("task", ended);
   const specs = specsFor(".t3/specs/task.md");
 
-  it("can be collected while they are in no task", () => {
+  it("are never tasks, and can be collected while they are in no task", () => {
     const shells = [
       manager,
       rootThread("by-the-user", ended),
       started("loose"),
+      started("with-spec", { updatedAt: "2026-01-01T04:00:00.000Z" }),
       started("settled", { settledOverride: "settled" }),
       started("joined", { group: taskGroup(manager) }),
     ];
-    const loose = rogueSessions(shells, deriveTasks(shells, specs));
-    expect(loose.map((shell) => shell.id)).toEqual(["loose"]);
+    const tasks = deriveTasks(shells, specsFor(".t3/specs/task.md", ".t3/specs/with-spec.md"));
+    expect(tasks.map((task) => task.manager.id)).toEqual(["task"]);
+    expect(rogueSessions(shells, tasks).map((shell) => shell.id)).toEqual(["loose", "with-spec"]);
   });
 
   it("report their end to the manager, also from another machine", () => {

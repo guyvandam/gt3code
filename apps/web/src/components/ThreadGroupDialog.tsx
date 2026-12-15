@@ -14,7 +14,6 @@ import {
   readEnvironmentThreadGroupsEnabled,
   readThreadShells,
   useThreadShells,
-  useDelegatedUnderParent,
 } from "../state/entities";
 import { threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
@@ -110,9 +109,7 @@ export function useSetThreadGroups() {
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
   const gt = useGT();
   const shells = useThreadShells();
-  const all = filterVisibleThreadListThreads(shells, {
-    delegatedUnderParent: useDelegatedUnderParent(),
-  });
+  const all = filterVisibleThreadListThreads(shells);
   const groups = [...threadGroups(all).values()].map((members) => members[0]!.group!);
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   const [busy, setBusy] = useState(false);

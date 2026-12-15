@@ -142,8 +142,9 @@ export interface Task {
 }
 
 /**
- * Every listed root thread with a board, spec file, or worker, the most recently updated first.
- * `specs` is keyed by `threadKey`.
+ * Every listed root thread the user started that has a board, spec file, or worker, the most
+ * recently updated first. Threads agents start are sessions, never tasks. `specs` is keyed by
+ * `threadKey`.
  */
 export function deriveTasks(
   shells: ReadonlyArray<EnvironmentThreadShell>,
@@ -165,6 +166,10 @@ export function deriveTasks(
     if (members) members.push(shell);
     else membersByGroup.set(groupId, [shell]);
   }
+  const ownsTask = (shell: EnvironmentThreadShell) => {
+    const key = threadKey({ environmentId: shell.environmentId, threadId: shell.id });
+    return shell.source.createdBy === "user" && (specs.has(key) || boards.has(key));
+  };
   const tasks: Task[] = [];
   for (const environmentShells of shellsByEnvironment.values()) {
     const workersByParent = groupWorkersByParent(environmentShells, (shell) => shell.source);
@@ -192,7 +197,12 @@ export function deriveTasks(
       return forks;
     };
     for (const manager of environmentShells) {
-      if (manager.archivedAt !== null || !isListedThreadLineage(manager.lineage)) continue;
+      if (
+        manager.archivedAt !== null ||
+        manager.source.createdBy !== "user" ||
+        !isListedThreadLineage(manager.lineage)
+      )
+        continue;
       const workers = collectTaskWorkers(manager.id, workersByParent).map(({ thread, depth }) => ({
         shell: thread,
         depth,
@@ -207,10 +217,7 @@ export function deriveTasks(
       const groupIds = new Set([taskGroup(manager).id, taskDraftGroupId(manager.id)]);
       const members = [...groupIds].flatMap((groupId) =>
         (membersByGroup.get(groupId) ?? []).filter(
-          (member) =>
-            member.id !== manager.id &&
-            !specs.has(threadKey({ environmentId: member.environmentId, threadId: member.id })) &&
-            !boards.has(threadKey({ environmentId: member.environmentId, threadId: member.id })),
+          (member) => member.id !== manager.id && !ownsTask(member),
         ),
       );
       const sessions = [...members, ...forks, ...workers.map(({ shell }) => shell)];
@@ -296,13 +303,7 @@ export function rogueSessions(
 ): EnvironmentThreadShell[] {
   const keyOf = (shell: EnvironmentThreadShell) =>
     threadKey({ environmentId: shell.environmentId, threadId: shell.id });
-  const inTask = new Set(
-    tasks.flatMap((task) => [
-      // A thread with workers alone is not a task to the user, so it can be collected.
-      ...(task.spec !== null || task.progress !== undefined ? [task.key] : []),
-      ...task.forks.map(keyOf),
-    ]),
-  );
+  const inTask = new Set(tasks.flatMap((task) => task.forks.map(keyOf)));
   return shells
     .filter(
       (shell) =>
