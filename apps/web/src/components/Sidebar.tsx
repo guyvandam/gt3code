@@ -165,7 +165,6 @@ import {
 import {
   readThreadShell,
   useAllEnvironmentProjectSnapshotsReady,
-  useDelegatedUnderParent,
   useProjects,
   useServerConfigEnvironmentIds,
   useQuietThreadShells,
@@ -448,8 +447,6 @@ type SidebarOptimisticDrop = {
 interface SidebarThreadPartitionInput {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly scopedProjectKeys: ReadonlySet<string> | null;
-  /** Tasks linked environments run for a listed thread; they show under it. */
-  readonly delegatedUnderParent: ReadonlySet<string>;
   readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
@@ -545,7 +542,6 @@ function useSidebarThreads(input: {
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
-  readonly delegatedUnderParent: ReadonlySet<string>;
   readonly routeRowThreadKey: string | null;
   readonly departingThreadKey: string | null;
   // Set in boring mode: the project groups to fold active threads into, in order.
@@ -560,7 +556,6 @@ function useSidebarThreads(input: {
     connectedEnvironmentIds,
     optimisticDrop,
     threads,
-    delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
     folderGroups,
@@ -610,7 +605,6 @@ function useSidebarThreads(input: {
   const partition = partitionSidebarThreads({
     threads,
     scopedProjectKeys,
-    delegatedUnderParent,
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
@@ -758,7 +752,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   const {
     threads,
     scopedProjectKeys,
-    delegatedUnderParent,
     serverConfigs,
     optimisticDrop,
     workingShelfEnabled,
@@ -771,7 +764,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     threads,
     now: preciseNow,
     scopedProjectKeys,
-    delegatedUnderParent,
     workingShelfEnabled,
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
@@ -1039,7 +1031,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectDisplayNameByKey,
     projectIconFallbacksByKey,
   } = useSidebarLookups(excludedEnvironmentIds);
-  const delegatedUnderParent = useDelegatedUnderParent();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const composerRef = useComposerHandleContext();
@@ -1299,7 +1290,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeKeyInPlace,
     isSearching: !showThreadList,
     scopedProjectKeys: chosenScopeProjectKeys,
-    delegatedUnderParent,
     // An unsent draft's key names no thread, so it never scans the list.
     findThread: (key) =>
       key === routeRowThreadKey
@@ -1528,7 +1518,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     connectedEnvironmentIds,
     optimisticDrop,
     threads: listedThreads,
-    delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
     folderGroups: boringSidebarEnabled

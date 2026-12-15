@@ -1,5 +1,4 @@
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
   isThreadWorking as isSidebarThreadWorking,
   sortInboxThreadsByReturn,
@@ -306,7 +305,6 @@ describe("getFallbackThreadIdAfterDelete", () => {
       deletedThreadIds: new Set([ThreadId.make("thread-active"), ThreadId.make("thread-newest")]),
       sortOrder: "created_at",
       now: "2026-03-09T10:10:00.000Z",
-      delegatedUnderParent: new Set(),
     });
 
     expect(fallbackThreadId).toBe(ThreadId.make("thread-next"));
@@ -321,6 +319,16 @@ describe("getFallbackThreadIdAfterDelete", () => {
           rootThreadId: ThreadId.make("thread-visible"),
           parentThreadId: ThreadId.make("thread-visible"),
           relationshipToParent: "subagent",
+        },
+      },
+    ],
+    [
+      "delegated",
+      {
+        delegatedFrom: {
+          environmentId: localEnvironmentId,
+          threadId: ThreadId.make("remote-parent"),
+          title: "Parent",
         },
       },
     ],
@@ -347,12 +355,6 @@ describe("getFallbackThreadIdAfterDelete", () => {
       deletedThreadId: ThreadId.make("thread-active"),
       sortOrder: "created_at",
       now: "2026-03-09T10:10:00.000Z",
-      delegatedUnderParent: new Set([
-        threadKey({
-          environmentId: localEnvironmentId,
-          threadId: ThreadId.make("thread-delegated"),
-        }),
-      ]),
     });
 
     expect(fallbackThreadId).toBe(ThreadId.make("thread-visible"));
@@ -990,7 +992,6 @@ describe("resolveSidebarRouteReveal", () => {
         routeKeyInPlace: false,
         isSearching: false,
         scopedProjectKeys,
-        delegatedUnderParent: new Set(),
         findThread,
       }),
     ).toEqual({ pendingKey: hiddenKey, widensScope: true });

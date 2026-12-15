@@ -6,11 +6,7 @@ import { T, useGT } from "gt-react";
 import { ListPlusIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import {
-  readEnvironmentThreadGroupsEnabled,
-  useDelegatedUnderParent,
-  useQuietThreadShells,
-} from "../../state/entities";
+import { readEnvironmentThreadGroupsEnabled, useQuietThreadShells } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
 import { useSetThreadGroups } from "../ThreadGroupDialog";
 import { Button } from "../ui/button";
@@ -45,9 +41,7 @@ export function CollectSessions(props: {
   const [busy, setBusy] = useState(false);
   const setGroups = useSetThreadGroups();
   const { environments } = useEnvironments();
-  const visible = filterVisibleThreadListThreads(useQuietThreadShells(), {
-    delegatedUnderParent: useDelegatedUnderParent(),
-  });
+  const visible = filterVisibleThreadListThreads(useQuietThreadShells());
   const rogue = new Map(
     rogueSessions(visible, useAllTasks())
       .filter((shell) => readEnvironmentThreadGroupsEnabled(shell.environmentId))
