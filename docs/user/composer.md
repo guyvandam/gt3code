@@ -174,7 +174,7 @@ Type `:skill-name` to use the same skill picker as a text expander on web, deskt
 - `/fork` opens a new thread with the conversation through the last completed agent reply.
 - `/compact` reduces context usage when supported by the provider.
 - `/clear` starts a fresh provider session in the same thread (earlier messages and diffs stay visible above a **New session** divider).
-- `/ns <work>` asks the agent to start that work in a new worker session under the current thread and manage it. Use it in a task's manager thread to add a session to the task.
+- `/ns <work>` asks the agent to start that work as a subagent worker under the current thread and manage it. In a task's manager thread, the worker shows under the manager, and the manager can assign it to a step.
 - After adding or changing skills, plugins, or MCP servers, run **Restart agent session** from the command palette so your next message picks up the new config.
 - Turn on **Settings → Appearance → Thread details → Context window** to view reported context usage. For automatic idle compaction on Claude, see [compact long conversations](./providers-claude.md#compact-long-conversations).
 
@@ -189,10 +189,10 @@ With Codex, Claude, and OpenCode 2.2.5+, send `/goal <criteria>` (for example, `
 
 ## Context in your message
 
-Attached context—files, terminal excerpts, diff/file review comments, preview annotations, pull requests, and threads—appears as inline chips at your cursor. Click a chip to inspect or open its source; copy/paste and [Prompt stash](#prompt-stash) preserve chips across drafts.
+Attached context-files, terminal excerpts, diff/file review comments, preview annotations, pull requests, and threads-appears as inline chips at your cursor. Click a chip to inspect or open its source; copy/paste and [Prompt stash](#prompt-stash) preserve chips across drafts.
 
 - **Pull requests (`#`)**: On web and desktop, type `#` to browse recent PRs in the current repository (linked PRs appear first), type digits to match by number, or type a word to search by text.
-- **Threads (`@`)**: Type `@` and part of a thread title to reference a thread on the same server (or on a linked machine when Linked environments is enabled). You can also drag threads from the sidebar onto the composer, or paste a copied thread link. The prompt carries only a reference—the agent reads the thread on demand. Dropping a thread from an unlinked environment attaches a snapshot transcript file instead.
+- **Threads (`@`)**: Type `@` and part of a thread title to reference a thread on the same server (or on a linked machine when Linked environments is enabled). You can also drag threads from the sidebar onto the composer, or paste a copied thread link. The prompt carries only a reference-the agent reads the thread on demand. Dropping a thread from an unlinked environment attaches a snapshot transcript file instead.
 - **Projects (`@`)**: Type `@` and part of a project name to insert its folder path. Projects on the thread's machine appear with their full paths, even outside the current workspace. This references the project folder without changing the thread's workspace; the agent's file access permissions still apply.
 - **Models (`@`)**: Type `@` and part of a model or provider name (e.g. `@opus` or `@opus:opencode`) to reference a model in your prompt (such as for delegation) without changing the thread's model.
 - **Images vs. files**: Images keep a thumbnail shelf above the composer plus optional inline chips; files live only as inline chips (deleting the last chip removes the file).
@@ -210,7 +210,7 @@ Select an image or video attachment or link to preview it.
 - **Web and desktop**: Right-click media to save it or copy its path/URL.
 - **Mobile**: Long-press a thumbnail and choose **Save or share**.
 
-File links point to the file on the environment's machine, so moving or deleting the original breaks the preview—save a copy if you need to keep it.
+File links point to the file on the environment's machine, so moving or deleting the original breaks the preview-save a copy if you need to keep it.
 
 ## Files outside the workspace
 

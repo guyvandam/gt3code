@@ -75,20 +75,18 @@ const make = Effect.gen(function* () {
   const sessions = Effect.fn("TaskBoards.sessions")(function* (threadId: ThreadId) {
     const root = yield* manager(threadId);
     const found = new Map([[threadId, root]]);
-    const groupIds = new Set([taskDraftGroupId(threadId)]);
-    if (root.group) groupIds.add(root.group.id);
-    for (const groupId of groupIds) {
-      const snapshot = yield* threads
-        .getShellSnapshot({ location: "active", groupId })
-        .pipe(
-          Effect.mapError(
-            (cause) => new TaskBoardError({ cause, message: "Could not load grouped sessions." }),
-          ),
-        );
-      for (const session of snapshot.threads) {
-        if (session.group?.id === groupId && isListedThreadLineage(session.lineage))
-          found.set(session.id, session);
-      }
+    // Only sessions added to the task, not every thread in a group the manager shares.
+    const groupId = taskDraftGroupId(threadId);
+    const grouped = yield* threads
+      .getShellSnapshot({ location: "active", groupId })
+      .pipe(
+        Effect.mapError(
+          (cause) => new TaskBoardError({ cause, message: "Could not load grouped sessions." }),
+        ),
+      );
+    for (const session of grouped.threads) {
+      if (session.group?.id === groupId && isListedThreadLineage(session.lineage))
+        found.set(session.id, session);
     }
     const family = yield* threads
       .getShellSnapshot({ location: "active", familyOf: threadId })

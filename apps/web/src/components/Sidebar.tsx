@@ -301,7 +301,7 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 import { sidebarSessions } from "./sidebar/SidebarTask";
-import { askingThread, taskAskedAt, type Task } from "./tasks/tasks.logic";
+import { askingThread, taskAskedAt, taskGroup, type Task } from "./tasks/tasks.logic";
 import { useAllTasks } from "./tasks/taskSpecs";
 import {
   draftTerminalLabel,
@@ -378,6 +378,8 @@ export const sidebarProviderEntriesAtom = Atom.make((get) => {
 
 // Most sidebar renders, such as each environment's reconnect, leave a row's props unchanged.
 const MemoSortableThreadRow = memo(SortableThreadRow);
+// A thread with a board or spec file is a task; its sessions draw under it, not in the list.
+const listsAsTask = (task: Task) => task.spec !== null || task.progress !== undefined;
 
 // Rows call the strategy only while dragging, so between drags one fixed strategy keeps them still.
 const IDLE_SORTING_STRATEGY = () => null;
@@ -1243,13 +1245,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     excludedEnvironmentIds.size === 0
       ? allThreads
       : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId));
-  // A thread with a board or spec file is a task; its sessions draw under it, not in the list.
   const sidebarTaskByKey = new Map<string, Task>();
   const taskKeys = new Set<string>();
   const taskSessionKeys = new Set<string>();
   const allTasks = useAllTasks();
   for (const task of allTasks) {
-    if (task.spec === null && !task.progress) continue;
+    if (!listsAsTask(task)) continue;
     sidebarTaskByKey.set(threadShellKey(task.manager), task);
     taskKeys.add(threadShellKey(task.manager));
     for (const session of sidebarSessions(task)) taskSessionKeys.add(threadShellKey(session));
@@ -1678,6 +1679,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const orderedThreadKeysRef = useRef(orderedThreadKeys);
   // Read changing maps/sets through refs so streamed events preserve row callbacks.
   const threadByKeyRef = useRef(threadByKey);
+  const allTasksRef = useRef(allTasks);
   const settledThreadKeysRef = useRef(settledThreadKeys);
   const snoozedThreadKeysRef = useRef(snoozedThreadKeys);
 
@@ -2178,6 +2180,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const project = members.find((member) => !member.archivedAt && !member.isScratch);
     return project ? { row, thread, projectId: project.id } : null;
   };
+  // The task whose row a lone thread is over. Dropping it there adds it to the task.
+  const resolveTaskJoin = (point: { x: number; y: number }) => {
+    const key = contextDragKeyRef.current;
+    if (key === null) return null;
+    const thread = threadByKeyRef.current.get(key);
+    const taskOf = (rowKey: string | undefined) =>
+      allTasksRef.current.find(
+        (task) => listsAsTask(task) && threadShellKey(task.manager) === rowKey,
+      );
+    if (
+      !thread ||
+      taskOf(key) !== undefined ||
+      contextDragThreads().length !== 1 ||
+      !readEnvironmentThreadGroupsEnabled(thread.environmentId)
+    ) {
+      return null;
+    }
+    // The dragged row follows the pointer, so the task row can be under it.
+    const row = document
+      .elementsFromPoint(point.x, point.y)
+      .map((element) => element.closest<HTMLElement>("[data-sidebar-task]"))
+      .find((candidate) => candidate !== null && candidate.dataset.sidebarTask !== key);
+    const task = taskOf(row?.dataset.sidebarTask);
+    if (!row || !task || thread.group?.id === taskGroup(task.manager).id) return null;
+    return { row, thread, task };
+  };
   const showFolderMoveTarget = (row: HTMLElement | null) => {
     if (folderMoveRowRef.current === row) return;
     folderMoveRowRef.current?.removeAttribute("data-thread-move-over");
@@ -2210,18 +2238,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (!contextDrag && scroll?.outside) flushSync(updateDragState);
     else updateDragState();
     const folderMove = contextDrag ? null : resolveFolderMove(point);
-    showFolderMoveTarget(folderMove?.row ?? null);
+    const taskJoin = contextDrag || folderMove ? null : resolveTaskJoin(point);
+    const target = folderMove ?? taskJoin;
+    showFolderMoveTarget(target?.row ?? null);
     if (!contextDrag) {
       if (scroll?.outside) {
         scroll.outside = false;
         scroll.viewport.scrollTop = scroll.top + scroll.labelHeight;
       }
-      if (folderMove === null) {
+      if (target === null) {
         endThreadContextDrag();
         return false;
       }
       moveThreadContextDragGhost(point, {
-        title: folderMove.thread.title.trim() || gt`Thread`,
+        title: target.thread.title.trim() || gt`Thread`,
         count: 1,
       });
       return true;
@@ -2248,6 +2278,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
       return true;
     }
+    const taskJoin = resolveTaskJoin(point);
+    if (taskJoin) {
+      const { thread, task } = taskJoin;
+      if (checkThreadOperations([thread]))
+        void setThreadGroups([{ thread, group: taskGroup(task.manager) }]);
+      return true;
+    }
     if (!pointerOutsideThreadList(point)) return false;
     restoreDragScroll();
     dropThreadContext(point, contextDragThreads());
@@ -2269,6 +2306,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectGroupsRef.current = projectGroups;
     orderedThreadKeysRef.current = orderedThreadKeys;
     threadByKeyRef.current = threadByKey;
+    allTasksRef.current = allTasks;
     settledThreadKeysRef.current = settledThreadKeys;
     snoozedThreadKeysRef.current = snoozedThreadKeys;
     sectionByThreadKeyRef.current = sectionByThreadKey;
@@ -3415,7 +3453,37 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const thread =
           threadByKeyRef.current.get(threadKey) ??
           searchableThreads.find((candidate) => threadShellKey(candidate) === threadKey);
-        if (!thread) return;
+        if (!thread) {
+          // A session the user added draws under its task, outside the list.
+          const member = allTasksRef.current
+            .filter(listsAsTask)
+            .flatMap((task) => task.members)
+            .find((shell) => threadShellKey(shell) === threadKey);
+          if (!member) return;
+          const picked = await settlePromise(() =>
+            api.contextMenu.show(
+              [
+                {
+                  id: "remove-from-task" as const,
+                  label: gt`Remove from task`,
+                  disabled: !readEnvironmentScope(
+                    threadRef.environmentId,
+                    AuthOrchestrationOperateScope,
+                  ),
+                },
+              ],
+              position,
+              source,
+            ),
+          );
+          if (
+            picked._tag === "Success" &&
+            picked.value === "remove-from-task" &&
+            checkThreadOperations([member])
+          )
+            void setThreadGroups(ungrouped([member]));
+          return;
+        }
         const threadWorkspacePath =
           thread.worktreePath ??
           projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot ??

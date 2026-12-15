@@ -306,7 +306,7 @@ export function useComposerMenuItems({
           type: "slash-command",
           command: "ns",
           label: "/ns",
-          description: gt`Start a worker session that this thread manages`,
+          description: gt`Start a subagent worker that this thread manages`,
         },
         ...(sideChatAvailable
           ? ([
