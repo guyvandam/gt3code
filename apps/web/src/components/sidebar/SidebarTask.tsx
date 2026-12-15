@@ -59,6 +59,9 @@ export function TaskProgressRing(props: { readonly task: Task }) {
   );
 }
 
-/** The tinted block with a start-edge rail that holds a task row and its sessions. */
+/**
+ * The tinted block with a start-edge rail that holds a task row and its sessions. It rings while a
+ * dragged thread is over it, to show a drop adds the thread to the task.
+ */
 export const TASK_BLOCK_CLASS_NAME =
-  "relative rounded-md bg-primary/6 before:pointer-events-none before:absolute before:z-20 before:inset-y-1 before:start-0 before:w-0.5 before:rounded-full before:bg-primary";
+  "relative rounded-md bg-primary/6 before:pointer-events-none before:absolute before:z-20 before:inset-y-1 before:start-0 before:w-0.5 before:rounded-full before:bg-primary data-thread-move-over:bg-primary/12 data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70";

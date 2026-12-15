@@ -101,24 +101,36 @@ describe("deriveTasks", () => {
     expect(tasks[0]!.updatedAt).toBe("2026-01-02T00:00:00.000Z");
   });
 
-  it("lists the threads an agent started in the manager's own group, but not another task", () => {
-    const group = { id: "server-made", name: "task" };
-    const inGroup = (id: string, threadGroup = group) =>
-      ({
-        ...rootThread(id, "2026-01-01T00:00:00.000Z"),
-        group: threadGroup,
-      }) as EnvironmentThreadShell;
+  it("lists only the sessions the user added, never a shared group or subagents", () => {
+    const shared = { id: "shared", name: "Shared" };
+    const shell = (id: string, group: EnvironmentThreadShell["group"]) =>
+      ({ ...rootThread(id, "2026-01-01T00:00:00.000Z"), group }) as EnvironmentThreadShell;
+    const task = shell("task", shared);
+    const otherTask = shell("other-task", shared);
+    const subagent = (() => {
+      const added = shell("subagent", taskGroup(task));
+      const lineage = {
+        ...added.lineage,
+        parentThreadId: task.id,
+        relationshipToParent: "subagent" as const,
+      };
+      return { ...added, lineage, source: { ...added.source, lineage } } as EnvironmentThreadShell;
+    })();
     const tasks = deriveTasks(
       [
-        inGroup("task"),
-        inGroup("agent-started"),
-        inGroup("added-earlier", taskGroup(rootThread("task", ""))),
-        inGroup("other-task"),
+        task,
+        otherTask,
+        shell("in-shared-group", shared),
+        shell("added", taskGroup(task)),
+        shell("added-to-other", taskGroup(otherTask)),
+        subagent,
       ],
       specsFor(".t3/specs/task.md", ".t3/specs/other-task.md"),
     );
-    const members = tasks.find((task) => task.manager.id === "task")!.members;
-    expect(members.map((shell) => shell.id)).toEqual(["agent-started", "added-earlier"]);
+    const membersOf = (id: string) =>
+      tasks.find((found) => found.manager.id === id)!.members.map((member) => member.id);
+    expect(membersOf("task")).toEqual(["added"]);
+    expect(membersOf("other-task")).toEqual(["added-to-other"]);
   });
 
   it("connects forks, and forks of forks, to the task", () => {
