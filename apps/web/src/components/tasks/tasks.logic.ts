@@ -1,4 +1,5 @@
 import { threadKey } from "@t3tools/client-runtime/state/entities";
+import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
@@ -112,18 +113,14 @@ export function parseTaskSpecPath(path: string): ThreadId | null {
 }
 
 /**
- * The thread group a task's added sessions join: the manager's own, or one named after it. The
- * server puts an ungrouped manager in a new group when its agent starts a thread.
+ * The thread group of the sessions the user added to a task. Its id comes from the manager, so a
+ * group the manager shares with other threads or tasks adds nothing to the task.
  */
-export function taskGroup(
-  manager: Pick<EnvironmentThreadShell, "id" | "title" | "group">,
-): ThreadGroup {
-  return (
-    manager.group ?? {
-      id: taskDraftGroupId(manager.id),
-      name: manager.title.slice(0, 80).trim() || "Task",
-    }
-  );
+export function taskGroup(manager: Pick<EnvironmentThreadShell, "id" | "title">): ThreadGroup {
+  return {
+    id: taskDraftGroupId(manager.id),
+    name: manager.title.slice(0, 80).trim() || "Task",
+  };
 }
 
 /** A manager thread and the sessions connected to it. */
@@ -132,7 +129,7 @@ export interface Task {
   readonly manager: EnvironmentThreadShell;
   readonly spec: TaskSpec | null;
   readonly progress?: TaskBoardSummary;
-  /** Sessions added to the task: threads in the task's group. */
+  /** Sessions the user added to the task: threads in `taskGroup(manager)`. */
   readonly members: ReadonlyArray<EnvironmentThreadShell>;
   /** Threads forked from the manager, and forks of those forks. */
   readonly forks: ReadonlyArray<EnvironmentThreadShell>;
@@ -158,10 +155,11 @@ export function deriveTasks(
     else shellsByEnvironment.set(shell.environmentId, [shell]);
   }
   // A group can hold threads of linked machines, so a task's members can be on any of them.
+  // Subagents keep their parent's group but show only inside their parent.
   const membersByGroup = new Map<string, EnvironmentThreadShell[]>();
   for (const shell of shells) {
     const groupId = shell.group?.id;
-    if (shell.archivedAt !== null || groupId === undefined) continue;
+    if (shell.archivedAt !== null || groupId === undefined || isShownUnderParent(shell)) continue;
     const members = membersByGroup.get(groupId);
     if (members) members.push(shell);
     else membersByGroup.set(groupId, [shell]);
@@ -212,13 +210,10 @@ export function deriveTasks(
       const progress = boards.get(key);
       if (workers.length === 0 && spec === null && !progress) continue;
       const forks = collectForks(manager.id);
-      // Sessions added before the manager had a group stay in the group named after it. Another
-      // task in the manager's group keeps its own place.
-      const groupIds = new Set([taskGroup(manager).id, taskDraftGroupId(manager.id)]);
-      const members = [...groupIds].flatMap((groupId) =>
-        (membersByGroup.get(groupId) ?? []).filter(
-          (member) => member.id !== manager.id && !ownsTask(member),
-        ),
+      const forkIds = new Set(forks.map((fork) => fork.id));
+      // Another task the user put in this one keeps its own place.
+      const members = (membersByGroup.get(taskGroup(manager).id) ?? []).filter(
+        (member) => member.id !== manager.id && !forkIds.has(member.id) && !ownsTask(member),
       );
       const sessions = [...members, ...forks, ...workers.map(({ shell }) => shell)];
       tasks.push({

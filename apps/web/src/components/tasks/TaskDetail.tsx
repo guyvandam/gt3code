@@ -23,6 +23,7 @@ import {
   PencilIcon,
   PlusIcon,
   RotateCwIcon,
+  Link2OffIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -36,6 +37,7 @@ import { formatCompactPreview } from "../chat/ThreadSubagentsPanel";
 import { FileMarkdownPreview } from "../files/FileMarkdownPreview";
 import { useProjectFileQuery } from "../files/projectFilesQueryState";
 import { RelativeTimeLabel, WorkingDuration } from "../sidebar/SidebarThreadRow";
+import { ungrouped, useSetThreadGroups } from "../ThreadGroupDialog";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
@@ -77,6 +79,8 @@ function ThreadCard(props: {
   readonly worker: TaskWorker;
   readonly tag: ReactNode;
   readonly assignment: ReactNode;
+  /** Set for a session the user added, which can leave the task. */
+  readonly onRemove?: () => void;
 }) {
   const gt = useGT();
   const openThread = useOpenTaskThread();
@@ -103,6 +107,21 @@ function ThreadCard(props: {
           text={shell.title}
           render={<h4 dir="auto" className="min-w-0 flex-1 truncate font-medium text-sm" />}
         />
+        {props.onRemove ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={gt`Remove from task`}
+                onClick={props.onRemove}
+              />
+            }
+            label={gt`Remove from task`}
+          >
+            <Link2OffIcon aria-hidden />
+          </SharedTooltipTrigger>
+        ) : null}
         <Button size="sm" variant="outline" onClick={() => openThread(ref)}>
           <T>Open</T>
           <ArrowUpRightIcon />
@@ -330,10 +349,13 @@ function TaskDetailBody(props: TaskDetailProps) {
       gt`The task's project is not available.`
     ) : !groupsEnabled ? (
       <T>
-        Turn on Thread groups in Settings → Labs. A new session joins its task through the task's
+        Turn on Thread groups in Settings → Labs. A task keeps the sessions you add to it in a
         thread group.
       </T>
     ) : null;
+  const setGroups = useSetThreadGroups();
+  const removeFromTask = (shell: EnvironmentThreadShell) => () =>
+    void setGroups(ungrouped([shell]));
   const allSessions = useTaskSessions(props.task);
   const sessions = [...new Map(allSessions.map((session) => [session.threadId, session])).values()];
   const [tab, setTab] = useState("steps");
@@ -581,6 +603,9 @@ function TaskDetailBody(props: TaskDetailProps) {
                   worker={{ shell: session.shell, depth: session.depth }}
                   tag={SESSION_TAGS[session.kind]}
                   assignment={assignment(session.shell)}
+                  {...(session.kind === "session"
+                    ? { onRemove: removeFromTask(session.shell) }
+                    : {})}
                 />
               ),
             )}
