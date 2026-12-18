@@ -42,4 +42,20 @@ describe("partitionThreadList", () => {
       "late",
     ]);
   });
+
+  it("moves a group's working threads to Working and keeps the rest in Active", () => {
+    const group = { id: "group-a", name: "Alpha" };
+    const partition = partitionThreadList({
+      threads: ["idle", "busy-a", "busy-b"].map((id) => ({ ...shell(id, null), group })),
+      now: "2026-04-10T12:00:00.000Z",
+      workingShelfEnabled: true,
+      isWorking: (thread) => thread.id.startsWith("busy"),
+    });
+
+    expect(partition.activeThreads.map((thread) => thread.id)).toEqual(["idle"]);
+    expect(partition.workingThreads.map((thread) => thread.id).toSorted()).toEqual([
+      "busy-a",
+      "busy-b",
+    ]);
+  });
 });
