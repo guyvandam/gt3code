@@ -2281,7 +2281,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const taskJoin = resolveTaskJoin(point);
     if (taskJoin) {
       const { thread, task } = taskJoin;
-      if (checkThreadOperations([thread]))
+      if (checkThreadOperations([thread], false, messages))
         void setThreadGroups([{ thread, group: taskGroup(task.manager) }]);
       return true;
     }
@@ -3479,7 +3479,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           if (
             picked._tag === "Success" &&
             picked.value === "remove-from-task" &&
-            checkThreadOperations([member])
+            checkThreadOperations([member], false, messages)
           )
             void setThreadGroups(ungrouped([member]));
           return;
