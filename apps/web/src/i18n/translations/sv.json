@@ -318,6 +318,7 @@
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " på"],
   "c3ebf54d06929c29": [["label"], " av"],
+  "77f13802853abe52": "Uppgifter",
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Ärenden",
   "883cb1fd1467ce6f": "Användning",
@@ -501,6 +502,10 @@
     " på servervärden eller spara en token här."
   ],
   "98ab3de98919a4ea": ["Kunde inte verifiera ", ["provider"], ". ", ["detail"]],
+  "5d74ef8dc18c13a8": "Läste uppgiftens förlopp",
+  "8a77aac8f8a23c63": "Försökte läsa uppgiftens förlopp",
+  "083cd7366a1a586e": "Uppdaterade uppgiftens förlopp",
+  "019f7d2d64a73094": "Försökte uppdatera uppgiftens förlopp",
   "449bdf8b5897d197": [
     [
       "count",
@@ -5843,6 +5848,8 @@
   "b8f026420851a65e": "Sök i trådinnehåll",
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "51dba0dc3fafe4af": "Organisera en tråd",
+  "40d8518304ee3945": "Läs uppgiftstavlan",
+  "77f379af40b96a36": "Uppdatera uppgiftstavlan",
   "aabc7679b1936396": "Uppdatera T3-trådens metadata",
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "509b376752a0aaac": "Lista förhandsvisningsflikar",
@@ -6666,6 +6673,7 @@
   "62b66356b58cb841": "Öppna pull requests",
   "6e63446be265174c": "Öppna ärenden",
   "c239ef746faef305": "Använd T3 Code i en annan app (MCP)",
+  "9b6757613d3372b3": "Open tasks",
   "c4a57796810f295b": "Öppna arbetsflöden",
   "cb786d50180baabf": "Öppna användning",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
@@ -7873,6 +7881,7 @@
   ],
   "fda0450ccea561e4": "Det här rensar konversationshistoriken för de här trådarna permanent.",
   "2f1902bea5d4da3c": "Det gick inte att ta bort trådarna",
+  "0a84592182414b68": "Ta bort från uppgiften",
   "d8110806b37e275e": "Kunde inte skapa tråd",
   "d83ad0e030e11756": "Projektet skapades",
   "34a59f5a86403a52": "Kunde inte göra om tråden till ett projekt",
@@ -8348,7 +8357,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8357,7 +8370,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9486,6 +9503,8 @@
       "v": "v"
     }
   ],
+  "4f730f6e0f077117": "Steg",
+  "bc36515d98c96ce3": "Specifikation",
   "618698958b0620de": [
     "Startad av en agent på ",
     {
@@ -9795,6 +9814,15 @@
   "99c183d2407cd36d": "Lägg till ett projekt för att starta",
   "90f531e74be9f1ea": ["Vad ska vi bygga i ", ["project"], "?"],
   "e89f7d6b263386e0": "Vad ska vi bygga?",
+  "e6659b34bdaf53e1": ["I uppgiften ”", ["name"], "”"],
+  "43f0a8283608caf3": "Ingen uppgift",
+  "7bf80b0f25115d02": "Uppgift",
+  "5ab64f8f5ef464a3": "Sök uppgifter",
+  "55d105f2d6dfa0af": "Sök uppgifter…",
+  "5560b1ff53d7fcef": "Uppgiftsdetaljer",
+  "c9266e305ae713eb": "Inga matchande uppgifter.",
+  "6f1d5f996d10a3bc": "Ingen uppgift",
+  "d4b72d9cb240ff00": "Tilldela den här sessionen",
   "2c283e575bd29741": "Media",
   "b03fcaabf3fbb5a4": "Visa skärmbild",
   "f25f86888fdd2484": "Visa tillgänglighets-JSON",
@@ -11459,6 +11487,8 @@
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
   "cdba0f49a3696806": "Starta en ny session; tidigare meddelanden förblir synliga",
+  "d178fb07e4a54abe": "Starta en subagent-worker som den här tråden hanterar",
+  "a0c7294097f386bd": "Fork this thread into a new thread from its last response",
   "5b64e8bec77304dd": "Kör leverantörskommando",
   "e9be2b28ba668425": [["scope"], "-färdighet"],
   "574819fc38a37ad1": "Kör leverantörsfärdighet",
@@ -13560,7 +13590,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15211,7 +15251,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15243,10 +15290,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15925,7 +15986,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -21397,6 +21467,9 @@
   "ed6d7d499e49f776": ", arbetar",
   "e2d530b6975f1016": "Stäng meddelandet om leverantörsuppdatering",
   "3cef7762c22f5fb1": "Stäng tills leverantörsstatusen ändras",
+  "c748d716efa74c00": [["done"], " av ", ["total"], " klara"],
+  "4a6ce4b40affd14d": "Inga sessioner än",
+  "0e65ddd66492ad76": [["done"], " av ", ["total"], " sessioner klara"],
   "0d3c18666db35887": ["Gruppåtgärder för ", ["name"]],
   "e63f39d2dec63ede": "Lossa grupp",
   "9f574222c0dc9b59": "Fäst grupp",
@@ -21945,6 +22018,36 @@
     ["version"],
     " igen med uppdateringsknappen."
   ],
+  "7c8f58374e6bc20b": "Inga lösa sessioner.",
+  "c220553eaba3c5a3": "Sök sessioner...",
+  "1499e4cd5995b1fc": "Samla sessioner",
+  "ffd42c4d50061cb6": "Inga matchande sessioner.",
+  "857abca5efa25731": "Lägg till i uppgiften",
+  "7d3edcc100d521a8": "No connected project",
+  "b8280dcc9dac7ca8": "Title",
+  "7d0319acbe0e84e3": "Named from the spec when empty",
+  "373b61ae25f8c7e2": "Could not create the task",
+  "12630a8605a96d14": "Specifikation",
+  "b1fa98da69643c90": "What to build, in markdown: goals, constraints, and how to know it is done.",
+  "673d4463647176eb": "Restore size",
+  "afde69808103c234": "Maximize",
+  "71fe1083f2d1e4a2": "Add a project on a connected environment to start a task.",
+  "5e327708bd8b7850": "No model is available on this environment.",
+  "06d1fdc503822351": "The spec is saved as a file in .t3/specs and opens beside the thread.",
+  "a9259586993dea80": "Creating…",
+  "eecefdbee8435729": "Create task",
+  "387d9be1bfff34f2": ["Svara på ”", ["title"], "”"],
+  "5965aee58d40b4d0": "Uppgiftens projekt är inte tillgängligt.",
+  "ce01ba749a4ca911": "Det gick inte att lägga till specifikationen",
+  "826bb4eb60c9804b": "Det gick inte att läsa specifikationen.",
+  "beeafdc8aeca7fba": "Granska begäran",
+  "0c74d1bfbb308dbd": "Svara",
+  "ae7510e0d04315f0": "Ansvarig agent",
+  "e04f13145dc71ca0": "Steg",
+  "a9346ae6fb2973e6": "Sessioner",
+  "5d70d8f4b4a9f151": "Anteckningar",
+  "f7e78b5ed3b47639": "Öppna ansvarig agent",
+  "4bfe36f21e51baa3": "Uppgiftsdetaljer",
   "9e415f0ae5ad30e1": "Leverantörsuppdateringen avbröts",
   "aed147971ae54e39": "Kunde inte kopiera",
   "6f1987ad33d55517": ["Mättnad och ljusstyrka för ", ["label"]],
@@ -22465,6 +22568,104 @@
   "b64bad46b0393fcc": "läs körningen",
   "8779da9f65deb1b4": "filtrera",
   "115c69de3202f664": "Öppna",
+  "408404d7cf7f979a": "Den här sessionen väntar på ditt svar.",
+  "74a70575448e22cd": "Svara",
+  "0c91366c3e06df4f": "Specifikation",
+  "24385f9aedfa48fa": "Redigera",
+  "e36a8448d4ede196": "Den här uppgiften saknar specifikation.",
+  "97923ba4e0344849": "Lägg till specifikation",
+  "614faa69aa9d6d38": "Läser in specifikationen…",
+  "61f09b9269a60a3f": "Slå på trådgrupper i Inställningar → Labs. En uppgift håller sessionerna du lägger till i en trådgrupp.",
+  "769deddaeb10fe0d": "Ansvarig agent",
+  "c3a9b8a88131be6c": "Lägg till steg",
+  "fe0d419a5d3fbfc4": "Läser in uppgiften…",
+  "216df9d0baa04fc9": "Sessioner",
+  "df8d2bf664b26eab": "Ny session",
+  "aeb40331e8aa20c5": "Task breadcrumb",
+  "3f7205d4fc2c6545": "Uppgifter",
+  "78a28f019da7ea3f": "This task is gone",
+  "ebe57b5934796eca": [
+    "Its thread was archived or deleted, or its spec file was removed. See all",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "tasks"
+    },
+    "."
+  ],
+  "17fcdd6753a694d3": "arbetsagent",
+  "fddfc641ba93eaa6": "ansvarig agent",
+  "36ec4a1e9a9de313": "fork",
+  "0d5087e3e0a0a174": "session",
+  "6b31b35d1794208c": "The spec is in the project folder. This thread runs in a worktree, so the side panel cannot open it.",
+  "9f6c523d5c8281ea": "Pågår",
+  "f1634da646f6c2b0": "Väntar på",
+  "e28620d739dabd57": "Att göra",
+  "833f1d3e97c7f408": ["Steg för ", ["title"]],
+  "27768f43fa18d4fb": "Inget steg",
+  "091a81c59530e8a7": "Tilldela session",
+  "10341f538c324db4": "Ingen session",
+  "cf5b71fe9bb78f99": [["name"], " · Flytta från ”", ["step"], "”"],
+  "36526b12436f28db": ["Ta bort steget ”", ["title"], "”? Det går inte att ångra."],
+  "668d1676ff91c338": "Vilka uppgifter behövs?",
+  "dc4f0743dabf75fc": "Vad måste hända först?",
+  "1a20c5197bf74a78": "Uppdatering från ansvarig agent",
+  "1b185d218cbf434e": "Lägg till steg",
+  "d56e89e3b480994b": "Kommentar eller anteckning om uppgiften",
+  "e7f228f53c877393": "Skriv en kommentar eller anteckning…",
+  "5c2a70c95da7a47a": "Typ av inlägg",
+  "30f6db03422ec848": "Kommentar",
+  "a418260be44e2f8f": ["Ta bort tilldelningen för ”", ["title"], "”"],
+  "fa54966988bab98a": "Lägg till kommentar eller anteckning",
+  "d4bba198539beca2": "Öppna steget igen",
+  "a881f20ee1d07f09": "Markera som klar",
+  "789505094857000c": "Otillgänglig session",
+  "aff54d9ccd9c3d2a": "Stegets namn",
+  "204167c06dc9fb6e": "Status",
+  "041b11a0a53d07fa": "Tilldela session",
+  "3ca94ddcf60bc3a0": "Steget har ändrats. Avbryt och öppna redigeraren igen för att se ändringen.",
+  "4f4813c919799957": "Ta bort steg",
+  "bd14624aba1f7b0c": "Kommentarer och anteckningar",
+  "90c085e3fee7ee1e": "Uppdatering från ansvarig agent",
+  "fd2433ed5f0324e5": "Ändra status",
+  "f7bbe68de3b9715a": "Svara ansvarig agent",
+  "5550b55b17dad46c": "Tilldela",
+  "5d83968531de1d49": "Inga steg än",
+  "46a2d073f3013cb7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " worker"],
+        "other": [["count"], " workers"]
+      }
+    ]
+  ],
+  "016657ef142a490c": "Filtrera uppgifter",
+  "273beb368b6a0f2e": "Aktiva",
+  "f4301d536caeae52": "Tasks breadcrumb",
+  "8a2e151cb9d41617": "Behöver svar",
+  "255f3a01f04ce2cb": "Väntar på",
+  "adae883fd7189da7": "Läser in uppgifter…",
+  "a9a2220a7676e90e": "No environment connected",
+  "73882cf6350ac1e4": [
+    "Tasks show again when an environment reconnects. Check it in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Connections"
+    },
+    "."
+  ],
+  "adfac3e40001bb46": "Inga uppgifter än",
+  "2943c3004910eb8c": "En uppgift har en ansvarig agent, steg och sessioner.",
+  "cb7ae9d91d2b3629": "Ingen uppgift matchar filtret.",
+  "fb976abe5b22bbe6": "Uppgifter",
+  "763fc0606ccc71b5": "Uppgifter",
+  "2a5742b5f1347774": ["Stegfilen är ogiltig. ", ["path"], ": ", ["reason"]],
+  "4484af384dbbc593": "Det gick inte att spara uppgiften",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -23523,8 +23724,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "215ec8bfe5df602c": "Infogar fortfarande färdighetens instruktioner i det här meddelandet.",

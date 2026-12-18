@@ -300,6 +300,7 @@
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " On"],
   "c3ebf54d06929c29": [["label"], " Off"],
+  "77f13802853abe52": "Tasks",
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Usage",
@@ -476,6 +477,10 @@
     " tool on the server host, or save a token here."
   ],
   "98ab3de98919a4ea": ["Could not verify ", ["provider"], ". ", ["detail"]],
+  "5d74ef8dc18c13a8": "Read task progress",
+  "8a77aac8f8a23c63": "Tried to read task progress",
+  "083cd7366a1a586e": "Updated task progress",
+  "019f7d2d64a73094": "Tried to update task progress",
   "449bdf8b5897d197": [
     [
       "count",
@@ -5773,6 +5778,8 @@
   "b8f026420851a65e": "Search thread content",
   "5f92fd5ae0997594": "Read thread transfers",
   "51dba0dc3fafe4af": "Organize a thread",
+  "40d8518304ee3945": "Read the task board",
+  "77f379af40b96a36": "Update the task board",
   "aabc7679b1936396": "Update T3 thread metadata",
   "bfe15d7f26aa7012": "List workspace branches",
   "509b376752a0aaac": "List preview tabs",
@@ -6593,6 +6600,7 @@
   "62b66356b58cb841": "Open pull requests",
   "6e63446be265174c": "Open issues",
   "c239ef746faef305": "Use T3 Code in another app (MCP)",
+  "9b6757613d3372b3": "Open tasks",
   "c4a57796810f295b": "Open workflows",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
@@ -7796,6 +7804,7 @@
   ],
   "fda0450ccea561e4": "This permanently clears conversation history for these threads.",
   "2f1902bea5d4da3c": "Failed to delete threads",
+  "0a84592182414b68": "Remove from task",
   "d8110806b37e275e": "Could not create thread",
   "d83ad0e030e11756": "Project created",
   "34a59f5a86403a52": "Could not turn thread into a project",
@@ -8271,7 +8280,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8280,7 +8293,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9387,6 +9404,8 @@
       "v": "v"
     }
   ],
+  "4f730f6e0f077117": "Steps",
+  "bc36515d98c96ce3": "Spec",
   "618698958b0620de": [
     "Started by an agent on ",
     {
@@ -9684,6 +9703,15 @@
   "99c183d2407cd36d": "Add a project to start",
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
   "e89f7d6b263386e0": "What should we build?",
+  "e6659b34bdaf53e1": ["In task ", ["name"]],
+  "43f0a8283608caf3": "No task",
+  "7bf80b0f25115d02": "Task",
+  "5ab64f8f5ef464a3": "Search tasks",
+  "55d105f2d6dfa0af": "Search tasks...",
+  "5560b1ff53d7fcef": "Task details",
+  "c9266e305ae713eb": "No matching tasks.",
+  "6f1d5f996d10a3bc": "No task",
+  "d4b72d9cb240ff00": "Assign this session",
   "2c283e575bd29741": "Media",
   "b03fcaabf3fbb5a4": "Show screenshot",
   "f25f86888fdd2484": "Show accessibility JSON",
@@ -11328,6 +11356,8 @@
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "fc03ea4f0b8998b7": "Same as /side",
   "cdba0f49a3696806": "Start a fresh session; earlier messages stay visible",
+  "d178fb07e4a54abe": "Start a subagent worker that this thread manages",
+  "a0c7294097f386bd": "Fork this thread into a new thread from its last response",
   "5b64e8bec77304dd": "Run provider command",
   "e9be2b28ba668425": [["scope"], " skill"],
   "574819fc38a37ad1": "Run provider skill",
@@ -13413,7 +13443,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15086,7 +15126,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15118,10 +15165,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15809,7 +15870,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -21241,6 +21311,9 @@
   "ed6d7d499e49f776": ", working",
   "e2d530b6975f1016": "Dismiss provider update notice",
   "3cef7762c22f5fb1": "Dismiss until provider status changes",
+  "c748d716efa74c00": [["done"], " of ", ["total"], " done"],
+  "4a6ce4b40affd14d": "No sessions yet",
+  "0e65ddd66492ad76": [["done"], " of ", ["total"], " sessions done"],
   "0d3c18666db35887": ["Group actions for ", ["name"]],
   "e63f39d2dec63ede": "Unpin group",
   "9f574222c0dc9b59": "Pin group",
@@ -21788,6 +21861,36 @@
     ["version"],
     " again from the update button."
   ],
+  "7c8f58374e6bc20b": "No loose sessions.",
+  "c220553eaba3c5a3": "Search sessions...",
+  "1499e4cd5995b1fc": "Collect sessions",
+  "ffd42c4d50061cb6": "No matching sessions.",
+  "857abca5efa25731": "Add to task",
+  "7d3edcc100d521a8": "No connected project",
+  "b8280dcc9dac7ca8": "Title",
+  "7d0319acbe0e84e3": "Named from the spec when empty",
+  "373b61ae25f8c7e2": "Could not create the task",
+  "12630a8605a96d14": "Spec",
+  "b1fa98da69643c90": "What to build, in markdown: goals, constraints, and how to know it is done.",
+  "673d4463647176eb": "Restore size",
+  "afde69808103c234": "Maximize",
+  "71fe1083f2d1e4a2": "Add a project on a connected environment to start a task.",
+  "5e327708bd8b7850": "No model is available on this environment.",
+  "06d1fdc503822351": "The spec is saved as a file in .t3/specs and opens beside the thread.",
+  "a9259586993dea80": "Creating…",
+  "eecefdbee8435729": "Create task",
+  "387d9be1bfff34f2": ["Answer ", ["title"]],
+  "5965aee58d40b4d0": "The task's project is not available.",
+  "ce01ba749a4ca911": "Could not add the spec",
+  "826bb4eb60c9804b": "Could not read the spec.",
+  "beeafdc8aeca7fba": "Review approval",
+  "0c74d1bfbb308dbd": "Answer",
+  "ae7510e0d04315f0": "Manager",
+  "e04f13145dc71ca0": "Steps",
+  "a9346ae6fb2973e6": "Sessions",
+  "5d70d8f4b4a9f151": "Notes",
+  "f7e78b5ed3b47639": "Open manager",
+  "4bfe36f21e51baa3": "Task details",
   "9e415f0ae5ad30e1": "Provider update interrupted",
   "aed147971ae54e39": "Failed to copy",
   "6f1987ad33d55517": [["label"], " saturation and brightness"],
@@ -22329,6 +22432,104 @@
   "b64bad46b0393fcc": "read the run",
   "8779da9f65deb1b4": "filter",
   "115c69de3202f664": "Open",
+  "408404d7cf7f979a": "This session is waiting for your answer.",
+  "74a70575448e22cd": "Answer",
+  "0c91366c3e06df4f": "Spec",
+  "24385f9aedfa48fa": "Edit",
+  "e36a8448d4ede196": "This task has no spec yet.",
+  "97923ba4e0344849": "Add spec",
+  "614faa69aa9d6d38": "Loading the spec…",
+  "61f09b9269a60a3f": "Turn on Thread groups in Settings → Labs. A task keeps the sessions you add to it in a thread group.",
+  "769deddaeb10fe0d": "Manager",
+  "c3a9b8a88131be6c": "Add step",
+  "fe0d419a5d3fbfc4": "Loading the task…",
+  "216df9d0baa04fc9": "Sessions",
+  "df8d2bf664b26eab": "New session",
+  "aeb40331e8aa20c5": "Task breadcrumb",
+  "3f7205d4fc2c6545": "Tasks",
+  "78a28f019da7ea3f": "This task is gone",
+  "ebe57b5934796eca": [
+    "Its thread was archived or deleted, or its spec file was removed. See all",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "tasks"
+    },
+    "."
+  ],
+  "17fcdd6753a694d3": "worker",
+  "fddfc641ba93eaa6": "manager",
+  "36ec4a1e9a9de313": "fork",
+  "0d5087e3e0a0a174": "session",
+  "6b31b35d1794208c": "The spec is in the project folder. This thread runs in a worktree, so the side panel cannot open it.",
+  "9f6c523d5c8281ea": "In progress",
+  "f1634da646f6c2b0": "Waiting for",
+  "e28620d739dabd57": "To do",
+  "833f1d3e97c7f408": ["Step for ", ["title"]],
+  "27768f43fa18d4fb": "No step",
+  "091a81c59530e8a7": "Assign session",
+  "10341f538c324db4": "No session",
+  "cf5b71fe9bb78f99": [["name"], " · Move from ", ["step"]],
+  "36526b12436f28db": ["Remove step “", ["title"], "”? This cannot be undone."],
+  "668d1676ff91c338": "What input is needed?",
+  "dc4f0743dabf75fc": "What must happen first?",
+  "1a20c5197bf74a78": "Manager update",
+  "1b185d218cbf434e": "Add step",
+  "d56e89e3b480994b": "Task comment or note",
+  "e7f228f53c877393": "Write a comment or note…",
+  "5c2a70c95da7a47a": "Entry type",
+  "30f6db03422ec848": "Comment",
+  "a418260be44e2f8f": ["Unassign ", ["title"]],
+  "fa54966988bab98a": "Add comment or note",
+  "d4bba198539beca2": "Reopen step",
+  "a881f20ee1d07f09": "Mark done",
+  "789505094857000c": "Unavailable session",
+  "aff54d9ccd9c3d2a": "Step name",
+  "204167c06dc9fb6e": "Status",
+  "041b11a0a53d07fa": "Assign session",
+  "3ca94ddcf60bc3a0": "This step changed. Cancel and reopen the editor to see the update.",
+  "4f4813c919799957": "Remove step",
+  "bd14624aba1f7b0c": "Comments and notes",
+  "90c085e3fee7ee1e": "Manager update",
+  "fd2433ed5f0324e5": "Edit status",
+  "f7bbe68de3b9715a": "Reply to the manager",
+  "5550b55b17dad46c": "Assign",
+  "5d83968531de1d49": "No steps yet",
+  "46a2d073f3013cb7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " worker"],
+        "other": [["count"], " workers"]
+      }
+    ]
+  ],
+  "016657ef142a490c": "Filter tasks",
+  "273beb368b6a0f2e": "Active",
+  "f4301d536caeae52": "Tasks breadcrumb",
+  "8a2e151cb9d41617": "Needs input",
+  "255f3a01f04ce2cb": "Waiting for",
+  "adae883fd7189da7": "Loading tasks…",
+  "a9a2220a7676e90e": "No environment connected",
+  "73882cf6350ac1e4": [
+    "Tasks show again when an environment reconnects. Check it in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Connections"
+    },
+    "."
+  ],
+  "adfac3e40001bb46": "No tasks yet",
+  "2943c3004910eb8c": "A task has a manager, steps, and sessions.",
+  "cb7ae9d91d2b3629": "No task matches the filter.",
+  "fb976abe5b22bbe6": "Tasks",
+  "763fc0606ccc71b5": "Tasks",
+  "2a5742b5f1347774": ["The steps file is not valid. ", ["path"], ": ", ["reason"]],
+  "4484af384dbbc593": "Could not save the task",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -23382,8 +23583,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "215ec8bfe5df602c": "Still inserting skill instructions into this message.",

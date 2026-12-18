@@ -320,6 +320,7 @@
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " ativado"],
   "c3ebf54d06929c29": [["label"], " desativado"],
+  "77f13802853abe52": "Tarefas",
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Uso",
@@ -506,6 +507,10 @@
     " no host do servidor ou salve um token aqui."
   ],
   "98ab3de98919a4ea": ["Não foi possível verificar o ", ["provider"], ". ", ["detail"]],
+  "5d74ef8dc18c13a8": "Progresso da tarefa consultado",
+  "8a77aac8f8a23c63": "Tentativa de consultar o progresso da tarefa",
+  "083cd7366a1a586e": "Progresso da tarefa atualizado",
+  "019f7d2d64a73094": "Tentativa de atualizar o progresso da tarefa",
   "449bdf8b5897d197": [
     [
       "count",
@@ -5878,6 +5883,8 @@
   "b8f026420851a65e": "Pesquisar o conteúdo das threads",
   "5f92fd5ae0997594": "Ler transferências de threads",
   "51dba0dc3fafe4af": "Organizar uma thread",
+  "40d8518304ee3945": "Consultar o quadro de tarefas",
+  "77f379af40b96a36": "Atualizar o quadro de tarefas",
   "aabc7679b1936396": "Atualizar os metadados da thread do T3",
   "bfe15d7f26aa7012": "Listar os branches do workspace",
   "509b376752a0aaac": "Listar as abas de pré-visualização",
@@ -6729,6 +6736,7 @@
   "62b66356b58cb841": "Abrir pull requests",
   "6e63446be265174c": "Abrir issues",
   "c239ef746faef305": "Usar o T3 Code em outro app (MCP)",
+  "9b6757613d3372b3": "Open tasks",
   "c4a57796810f295b": "Abrir workflows",
   "cb786d50180baabf": "Abrir uso",
   "43bf8f748f083289": "Focar a próxima área do workspace",
@@ -7935,6 +7943,7 @@
   ],
   "fda0450ccea561e4": "Isso apaga permanentemente o histórico de conversa dessas threads.",
   "2f1902bea5d4da3c": "Falha ao excluir as threads",
+  "0a84592182414b68": "Remover da tarefa",
   "d8110806b37e275e": "Não foi possível criar a thread",
   "d83ad0e030e11756": "Projeto criado",
   "34a59f5a86403a52": "Não foi possível transformar a thread em projeto",
@@ -8442,7 +8451,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8451,7 +8464,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9570,6 +9587,8 @@
       "v": "v"
     }
   ],
+  "4f730f6e0f077117": "Etapas",
+  "bc36515d98c96ce3": "Especificação",
   "618698958b0620de": [
     "Iniciada por um agente em ",
     {
@@ -9879,6 +9898,15 @@
   "99c183d2407cd36d": "Adicione um projeto para começar",
   "90f531e74be9f1ea": ["O que vamos construir em ", ["project"], "?"],
   "e89f7d6b263386e0": "O que vamos construir?",
+  "e6659b34bdaf53e1": ["Na tarefa “", ["name"], "”"],
+  "43f0a8283608caf3": "Sem tarefa",
+  "7bf80b0f25115d02": "Tarefa",
+  "5ab64f8f5ef464a3": "Buscar tarefas",
+  "55d105f2d6dfa0af": "Buscar tarefas…",
+  "5560b1ff53d7fcef": "Detalhes da tarefa",
+  "c9266e305ae713eb": "Nenhuma tarefa correspondente.",
+  "6f1d5f996d10a3bc": "Sem tarefa",
+  "d4b72d9cb240ff00": "Atribuir esta sessão",
   "2c283e575bd29741": "Mídia",
   "b03fcaabf3fbb5a4": "Mostrar captura de tela",
   "f25f86888fdd2484": "Mostrar JSON de acessibilidade",
@@ -11535,6 +11563,8 @@
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "fc03ea4f0b8998b7": "Igual a /side",
   "cdba0f49a3696806": "Iniciar uma nova sessão; as mensagens anteriores continuam visíveis",
+  "d178fb07e4a54abe": "Iniciar um worker subagente gerenciado por esta thread",
+  "a0c7294097f386bd": "Fork this thread into a new thread from its last response",
   "5b64e8bec77304dd": "Executar comando do provedor",
   "e9be2b28ba668425": ["Skill ", ["scope"]],
   "574819fc38a37ad1": "Executar skill do provedor",
@@ -13662,7 +13692,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -15314,7 +15354,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15347,10 +15394,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -16040,7 +16101,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -21530,6 +21600,9 @@
   "ed6d7d499e49f776": ", trabalhando",
   "e2d530b6975f1016": "Dispensar aviso de atualização do provedor",
   "3cef7762c22f5fb1": "Dispensar até o status do provedor mudar",
+  "c748d716efa74c00": [["done"], " de ", ["total"], " concluídos"],
+  "4a6ce4b40affd14d": "Nenhuma sessão ainda",
+  "0e65ddd66492ad76": [["done"], " de ", ["total"], " sessões concluídas"],
   "0d3c18666db35887": ["Ações do grupo ", ["name"]],
   "e63f39d2dec63ede": "Desafixar grupo",
   "9f574222c0dc9b59": "Fixar grupo",
@@ -22085,6 +22158,36 @@
     ["version"],
     " novamente pelo botão de atualização."
   ],
+  "7c8f58374e6bc20b": "Nenhuma sessão solta.",
+  "c220553eaba3c5a3": "Buscar sessões...",
+  "1499e4cd5995b1fc": "Reunir sessões",
+  "ffd42c4d50061cb6": "Nenhuma sessão correspondente.",
+  "857abca5efa25731": "Adicionar à tarefa",
+  "7d3edcc100d521a8": "No connected project",
+  "b8280dcc9dac7ca8": "Title",
+  "7d0319acbe0e84e3": "Named from the spec when empty",
+  "373b61ae25f8c7e2": "Could not create the task",
+  "12630a8605a96d14": "Especificação",
+  "b1fa98da69643c90": "What to build, in markdown: goals, constraints, and how to know it is done.",
+  "673d4463647176eb": "Restore size",
+  "afde69808103c234": "Maximize",
+  "71fe1083f2d1e4a2": "Add a project on a connected environment to start a task.",
+  "5e327708bd8b7850": "No model is available on this environment.",
+  "06d1fdc503822351": "The spec is saved as a file in .t3/specs and opens beside the thread.",
+  "a9259586993dea80": "Creating…",
+  "eecefdbee8435729": "Create task",
+  "387d9be1bfff34f2": ["Responder a “", ["title"], "”"],
+  "5965aee58d40b4d0": "O projeto da tarefa não está disponível.",
+  "ce01ba749a4ca911": "Não foi possível adicionar a especificação",
+  "826bb4eb60c9804b": "Não foi possível ler a especificação.",
+  "beeafdc8aeca7fba": "Revisar aprovação",
+  "0c74d1bfbb308dbd": "Responder",
+  "ae7510e0d04315f0": "Gerente",
+  "e04f13145dc71ca0": "Etapas",
+  "a9346ae6fb2973e6": "Sessões",
+  "5d70d8f4b4a9f151": "Notas",
+  "f7e78b5ed3b47639": "Abrir gerente",
+  "4bfe36f21e51baa3": "Detalhes da tarefa",
   "9e415f0ae5ad30e1": "Atualização do provedor interrompida",
   "aed147971ae54e39": "Falha ao copiar",
   "6f1987ad33d55517": ["Saturação e brilho de ", ["label"]],
@@ -22632,6 +22735,104 @@
   "b64bad46b0393fcc": "ler a execução",
   "8779da9f65deb1b4": "filtrar",
   "115c69de3202f664": "Abrir",
+  "408404d7cf7f979a": "Esta sessão aguarda sua resposta.",
+  "74a70575448e22cd": "Responder",
+  "0c91366c3e06df4f": "Especificação",
+  "24385f9aedfa48fa": "Editar",
+  "e36a8448d4ede196": "Esta tarefa ainda não tem especificação.",
+  "97923ba4e0344849": "Adicionar especificação",
+  "614faa69aa9d6d38": "Carregando especificação…",
+  "61f09b9269a60a3f": "Ative os grupos de threads em Configurações → Labs. Uma tarefa mantém as sessões que você adiciona a ela em um grupo de threads.",
+  "769deddaeb10fe0d": "Gerente",
+  "c3a9b8a88131be6c": "Adicionar etapa",
+  "fe0d419a5d3fbfc4": "Carregando tarefa…",
+  "216df9d0baa04fc9": "Sessões",
+  "df8d2bf664b26eab": "Nova sessão",
+  "aeb40331e8aa20c5": "Task breadcrumb",
+  "3f7205d4fc2c6545": "Tarefas",
+  "78a28f019da7ea3f": "This task is gone",
+  "ebe57b5934796eca": [
+    "Its thread was archived or deleted, or its spec file was removed. See all",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "tasks"
+    },
+    "."
+  ],
+  "17fcdd6753a694d3": "agente executor",
+  "fddfc641ba93eaa6": "gerente",
+  "36ec4a1e9a9de313": "fork",
+  "0d5087e3e0a0a174": "sessão",
+  "6b31b35d1794208c": "The spec is in the project folder. This thread runs in a worktree, so the side panel cannot open it.",
+  "9f6c523d5c8281ea": "Em andamento",
+  "f1634da646f6c2b0": "Aguardando",
+  "e28620d739dabd57": "A fazer",
+  "833f1d3e97c7f408": ["Etapa de ", ["title"]],
+  "27768f43fa18d4fb": "Sem etapa",
+  "091a81c59530e8a7": "Atribuir sessão",
+  "10341f538c324db4": "Sem sessão",
+  "cf5b71fe9bb78f99": [["name"], " · Mover de “", ["step"], "”"],
+  "36526b12436f28db": ["Remover a etapa “", ["title"], "”? Esta ação não pode ser desfeita."],
+  "668d1676ff91c338": "Quais informações são necessárias?",
+  "dc4f0743dabf75fc": "O que precisa acontecer primeiro?",
+  "1a20c5197bf74a78": "Atualização do gerente",
+  "1b185d218cbf434e": "Adicionar etapa",
+  "d56e89e3b480994b": "Comentário ou nota da tarefa",
+  "e7f228f53c877393": "Escreva um comentário ou uma nota…",
+  "5c2a70c95da7a47a": "Tipo de entrada",
+  "30f6db03422ec848": "Comentário",
+  "a418260be44e2f8f": ["Desvincular “", ["title"], "”"],
+  "fa54966988bab98a": "Adicionar comentário ou nota",
+  "d4bba198539beca2": "Reabrir etapa",
+  "a881f20ee1d07f09": "Marcar como concluído",
+  "789505094857000c": "Sessão indisponível",
+  "aff54d9ccd9c3d2a": "Nome da etapa",
+  "204167c06dc9fb6e": "Status",
+  "041b11a0a53d07fa": "Atribuir sessão",
+  "3ca94ddcf60bc3a0": "Esta etapa mudou. Cancele e reabra o editor para ver a atualização.",
+  "4f4813c919799957": "Remover etapa",
+  "bd14624aba1f7b0c": "Comentários e notas",
+  "90c085e3fee7ee1e": "Atualização do gerente",
+  "fd2433ed5f0324e5": "Editar status",
+  "f7bbe68de3b9715a": "Responder ao gerente",
+  "5550b55b17dad46c": "Atribuir",
+  "5d83968531de1d49": "Nenhuma etapa ainda",
+  "46a2d073f3013cb7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " worker"],
+        "other": [["count"], " workers"]
+      }
+    ]
+  ],
+  "016657ef142a490c": "Filtrar tarefas",
+  "273beb368b6a0f2e": "Ativas",
+  "f4301d536caeae52": "Tasks breadcrumb",
+  "8a2e151cb9d41617": "Precisa de resposta",
+  "255f3a01f04ce2cb": "Aguardando",
+  "adae883fd7189da7": "Carregando tarefas…",
+  "a9a2220a7676e90e": "No environment connected",
+  "73882cf6350ac1e4": [
+    "Tasks show again when an environment reconnects. Check it in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Connections"
+    },
+    "."
+  ],
+  "adfac3e40001bb46": "Nenhuma tarefa ainda",
+  "2943c3004910eb8c": "Uma tarefa tem um gerente, etapas e sessões.",
+  "cb7ae9d91d2b3629": "Nenhuma tarefa corresponde ao filtro.",
+  "fb976abe5b22bbe6": "Tarefas",
+  "763fc0606ccc71b5": "Tarefas",
+  "2a5742b5f1347774": ["O arquivo de etapas não é válido. ", ["path"], ": ", ["reason"]],
+  "4484af384dbbc593": "Não foi possível salvar a tarefa",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -23695,8 +23896,21 @@
   "a0a40e4f3b7652dd": ["Entradas do ", ["label"]],
   "6bfbb7478e35f0f6": "dicionário",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
   "215ec8bfe5df602c": "Ainda inserindo as instruções da habilidade nesta mensagem.",
