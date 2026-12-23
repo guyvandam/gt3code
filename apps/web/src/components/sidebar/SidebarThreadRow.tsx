@@ -642,9 +642,7 @@ export function SidebarOutlineConnector(props: {
         props.active ? "opacity-40" : "opacity-20",
       )}
     >
-      {props.last ? null : (
-        <span className="absolute inset-y-0 start-0 border-s border-current" />
-      )}
+      {props.last ? null : <span className="absolute inset-y-0 start-0 border-s border-current" />}
       {/* Meets the middle of the title line at any interface font size. */}
       <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
     </span>

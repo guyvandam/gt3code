@@ -440,7 +440,12 @@ function TaskDetailBody(props: TaskDetailProps) {
           </Button>
         )}
       </header>
-      <ChildThreadApprovals threadRef={managerRef} />
+      <ChildThreadApprovals
+        threadRef={managerRef}
+        onOpenThread={(threadId, environmentId) =>
+          openThread(scopeThreadRef(environmentId ?? manager.environmentId, threadId))
+        }
+      />
       {choices
         .filter(
           (session) =>

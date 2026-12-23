@@ -2,10 +2,12 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import {
   clampManagedRuntimeMode,
+  CommandId,
   type ModelSelection,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -15,19 +17,19 @@ import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { useEnvironmentSettings } from "../../hooks/useSettings";
-import { cn, newThreadId } from "../../lib/utils";
+import { cn, newThreadId, randomUUID } from "../../lib/utils";
 import { getCustomModelOptionsByInstance } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { useProjects } from "../../state/entities";
 import { useEnvironment, useEnvironments } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
-import { threadEnvironment } from "../../state/threads";
+import { useManagedPolicy } from "../../state/managedPolicy";
+import { orchestrationCommandDispatch } from "../../state/orchestration";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { projectEnvironment } from "../../state/projects";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
-import { scheduledTaskDefaultModel } from "../settings/scheduledTasksSettings.logic";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -204,15 +206,18 @@ function NewTaskProjectForm(
     useAtomValue(serverEnvironment.providersValueAtom(project.environmentId)) ??
     EMPTY_SERVER_PROVIDERS;
   const instanceEntries = providerInstanceEntriesFor(providers, settings, project.id);
+  const managedPolicy = useManagedPolicy(project.environmentId);
   const [pickedModel, setPickedModel] = useState<ModelSelection | null>(null);
   const wantedModel = pickedModel;
   const modelSelection =
     wantedModel !== null &&
     instanceEntries.some((entry) => entry.instanceId === wantedModel.instanceId && entry.enabled)
       ? wantedModel
-      : scheduledTaskDefaultModel(settings, project, instanceEntries);
+      : scheduledTaskDefaultModel({ settings, providers, managedPolicy }, project);
   const [failed, setFailed] = useState(false);
-  const createThread = useOrchestrationCommand(threadEnvironment.create, { reportFailure: false });
+  const createThread = useOrchestrationCommand(orchestrationCommandDispatch, {
+    reportFailure: false,
+  });
   const writeFile = useAtomCommand(projectEnvironment.writeFile, { reportFailure: false });
   // One id per dialog, so Retry writes the same spec file again.
   const [threadId] = useState(newThreadId);
@@ -243,6 +248,10 @@ function NewTaskProjectForm(
         : await createThread({
             environmentId: project.environmentId,
             input: {
+              type: "thread.create",
+              commandId: CommandId.make(randomUUID()),
+              createdBy: "user",
+              creationSource: "web",
               threadId,
               projectId: project.id,
               title: typedTitle || deriveThreadTitleSeed({ text: props.spec, attachments: [] }, m),

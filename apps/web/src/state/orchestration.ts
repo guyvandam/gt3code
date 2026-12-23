@@ -13,3 +13,9 @@ export const threadTitlesRead = createEnvironmentRpcCommand(connectionAtomRuntim
   label: "environment-data:orchestration:thread-titles-read",
   tag: ORCHESTRATION_V2_WS_METHODS.getThreadTitles,
 });
+
+/** Commands no shared client helper sends, such as creating a thread without a first turn. */
+export const orchestrationCommandDispatch = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:orchestration:dispatch-command",
+  tag: ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
+});
