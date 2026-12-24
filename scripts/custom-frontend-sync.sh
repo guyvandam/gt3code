@@ -38,6 +38,11 @@ sync() {
     return
   fi
 
+  # A blob:none clone downloads file contents during the reset, after it deletes old files. A lost
+  # network there leaves deletions that block each later run, so get the contents first.
+  missing=$(git rev-list --objects --no-walk --missing=print "$target" | sed -n 's/^?//p')
+  [ -z "$missing" ] || echo "$missing" | git -c fetch.negotiationAlgorithm=noop fetch -q origin \
+    --no-tags --no-write-fetch-head --filter=blob:none --stdin
   git reset -q --hard "$target"
   git update-ref refs/custom-frontend/synced "$target"
   # Builds on a shared machine take turns when it has a queue for them.
