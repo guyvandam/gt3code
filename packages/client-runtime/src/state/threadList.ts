@@ -52,7 +52,6 @@ export interface FilterVisibleThreadListOptions {
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
 }
 
-const EMPTY_KEYS: ReadonlySet<string> = new Set();
 const NO_MESSAGE_MATCHES: ThreadListMessageMatches = new Map();
 const EMPTY_THREADS: ReadonlyArray<never> = [];
 
